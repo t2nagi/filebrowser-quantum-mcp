@@ -82,6 +82,63 @@ const T = {
   },
 } as const;
 
+const DELETE = {
+  en: {
+    head: (n: number, files: number, folders: number) =>
+      `[Delete] Permanently delete ${n} item(s) (files ${files}, folders ${folders})`,
+    file: "file",
+    folder: (children: number) => `folder, ${children} item(s) directly inside`,
+    warning:
+      "Everything inside is deleted too, including files not shown in listings (hidden files and others). FileBrowser has no trash: this cannot be undone.",
+    tempNote:
+      "This is a temporary file made by the MCP server. It may hold new content: check it before deleting.",
+    confirm: (n: number) => `Approve: permanently delete ${n} item(s)`,
+  },
+  ja: {
+    head: (n: number, files: number, folders: number) =>
+      `[削除] 次の ${n} 件を完全に削除します（ファイル ${files}、フォルダ ${folders}）`,
+    file: "ファイル",
+    folder: (children: number) => `フォルダ、直下 ${children} 件`,
+    warning:
+      "一覧に出ないファイル（隠しファイルなど）も含めて中身ごと消えます。FileBrowser にゴミ箱はなく、元に戻せません。",
+    tempNote:
+      "MCP が作った一時ファイルです。新しい内容が入っていることがあるので、中身を確かめてから消してください。",
+    confirm: (n: number) => `承認する: ${n} 件を完全に削除する`,
+  },
+} as const;
+
+export function deleteTexts(lang: Lang) {
+  return DELETE[lang];
+}
+
+const SHARE = {
+  en: {
+    head: "[Share link] This makes the following item viewable from outside FileBrowser by anyone with the link.",
+    file: "file",
+    folder: "folder",
+    expires: (when: string) => `Expires: ${when}`,
+    password: (yes: boolean) => `Password: ${yes ? "yes" : "none"}`,
+    downloads: (limit: number | undefined) => `Download limit: ${limit ?? "none"}`,
+    folderWarning:
+      "Hidden files inside the folder can also be fetched by anyone who knows their path.",
+    confirm: "Approve: create a public share link",
+  },
+  ja: {
+    head: "[共有リンク] この操作は、次の項目をリンクを知っている誰でも FileBrowser の外から見られるようにします。",
+    file: "ファイル",
+    folder: "フォルダ",
+    expires: (when: string) => `有効期限: ${when}`,
+    password: (yes: boolean) => `パスワード: ${yes ? "あり" : "なし"}`,
+    downloads: (limit: number | undefined) => `ダウンロード回数の上限: ${limit ?? "なし"}`,
+    folderWarning: "フォルダの中の隠しファイルも、パスを知っていれば誰でも取得できます。",
+    confirm: "承認する: 公開の共有リンクを作る",
+  },
+} as const;
+
+export function shareTexts(lang: Lang) {
+  return SHARE[lang];
+}
+
 export function texts(lang: Lang) {
   return T[lang];
 }

@@ -32,6 +32,17 @@ export interface ServerFacts {
 
 export class ServerState {
   private facts: ServerFacts | undefined;
+  private readonly readyListeners: (() => void)[] = [];
+
+  /** Facts if the startup checks have passed, else undefined. */
+  get current(): ServerFacts | undefined {
+    return this.facts;
+  }
+
+  /** Called once when the checks pass (also when they pass late, on a retry). */
+  onReady(listener: () => void): void {
+    this.readyListeners.push(listener);
+  }
   private pending: Promise<ServerFacts> | undefined;
 
   constructor(
@@ -98,6 +109,7 @@ export class ServerState {
       this.pending = this.check().then(
         (facts) => {
           this.facts = facts;
+          for (const listener of this.readyListeners) listener();
           return facts;
         },
         (err: unknown) => {

@@ -52,7 +52,7 @@ async function main(): Promise<void> {
     log.error(err.message);
     process.exit(1);
   };
-  const { server, state } = buildServer(config, log, fatal);
+  const { server, state, lock } = buildServer(config, log, fatal);
 
   try {
     await state.initialize();
@@ -67,8 +67,15 @@ async function main(): Promise<void> {
     if (closing) return;
     closing = true;
     log.info(`shutting down (${reason})`);
-    // Closing the server aborts in-flight requests (their AbortSignals fire).
+    // Closing the server aborts in-flight requests (their AbortSignals fire). A write
+    // that was already sent (for example a temporary-name replacement) is not aborted:
+    // wait for it, up to FILEBROWSER_LONG_TIMEOUT_MS (design §6.2.5).
     await server.close().catch(() => {});
+    if (!(await lock.drain(config.longTimeoutMs))) {
+      log.warn(
+        "Exiting while a write is still running on FileBrowser. Check its state before the next operation.",
+      );
+    }
     process.exit(0);
   };
   process.stdin.on("end", () => void shutdown("stdin closed"));

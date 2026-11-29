@@ -29,6 +29,20 @@ export class WriteLock {
     }
   }
 
+  /** Wait for the running and queued writes, at most `timeoutMs` (used at shutdown). */
+  async drain(timeoutMs: number): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<false>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+    });
+    const done = this.tail.then(() => true);
+    try {
+      return await Promise.race([done, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   isReserved(source: string, path: string): boolean {
     return this.reserved.has(key(source, path));
   }

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { previousOperationSchema } from "../core/recovery.js";
 import type { ServerFacts } from "../core/state.js";
 import {
+  type CallInfo,
   cancelReasonSchema,
   conflictOutSchema,
   decidedBySchema,
@@ -50,8 +51,36 @@ export function flowDeps(ctx: ToolContext, facts: ServerFacts): FlowDeps {
   };
 }
 
-export function callInfo(extra: Extra): { signal: AbortSignal; requestId: string | number } {
-  return { signal: extra.signal, requestId: extra.requestId };
+const PROGRESS_INTERVAL_MS = 10_000;
+
+/**
+ * Call info for the write flow. If the client sent a progressToken, progress
+ * notifications are sent every 10 s while waiting (design §5.4); `progress` is the
+ * elapsed seconds, which keeps increasing as the spec requires.
+ */
+export function callInfo(extra: Extra): CallInfo {
+  const token = extra._meta?.progressToken;
+  const info: CallInfo = { signal: extra.signal, requestId: extra.requestId };
+  if (token !== undefined) {
+    const started = Date.now();
+    info.progress = (message) => {
+      const timer = setInterval(() => {
+        extra
+          .sendNotification({
+            method: "notifications/progress",
+            params: {
+              progressToken: token,
+              progress: Math.round((Date.now() - started) / 1000),
+              message,
+            },
+          })
+          .catch(() => {});
+      }, PROGRESS_INTERVAL_MS);
+      timer.unref();
+      return () => clearInterval(timer);
+    };
+  }
+  return info;
 }
 
 /** Common fields of a flow outcome, ready to spread into a tool's structured output. */

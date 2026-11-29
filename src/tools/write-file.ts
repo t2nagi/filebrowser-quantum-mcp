@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ToolError } from "../client/errors.js";
+import { Inspector } from "../core/inspect.js";
 import { texts } from "../core/messages.js";
 import { normalizePath } from "../core/paths.js";
 import { replaceViaTemp } from "../core/replace.js";
@@ -149,9 +150,31 @@ export const registerWriteFile: Registrar = (server, ctx) =>
             }
             // New file (or a free alternative name): POST without override, so an item
             // that appeared meanwhile is refused (409) instead of replaced.
-            await run.send([{ toSource: source, to: f.finalTo }], [], (signal) =>
-              ctx.client.createFile(source, f.finalTo, bytes, { signal }),
-            );
+            try {
+              await run.send([{ toSource: source, to: f.finalTo }], [], (signal) =>
+                ctx.client.createFile(source, f.finalTo, bytes, { signal }),
+              );
+            } catch (err) {
+              // A failed upload can leave a partly written file under the new name.
+              if (
+                err instanceof ToolError &&
+                err.kind !== "timeout" &&
+                err.kind !== "already_exists"
+              ) {
+                const left = await new Inspector(ctx.client, facts, {})
+                  .probe(source, f.finalTo)
+                  .catch(() => undefined);
+                if (left && left.kind !== "absent") {
+                  run.leftovers.push({
+                    source,
+                    path: f.finalTo,
+                    kind: "partial_copy",
+                    originalStillExists: false,
+                  });
+                }
+              }
+              throw err;
+            }
             run.createdFolders.push(...f.missing); // the server creates missing parents
           },
         },

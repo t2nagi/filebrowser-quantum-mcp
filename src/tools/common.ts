@@ -1,6 +1,6 @@
 // Shared tool plumbing: registration, the handler wrapper (design §5.6) and result shapes (§5.3).
 
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer, RegisteredTool } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { RequestHandlerExtra } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import type {
   CallToolResult,
@@ -17,6 +17,7 @@ import type { WriteLock } from "../core/lock.js";
 import { MAX_PATH_BYTES } from "../core/paths.js";
 import type { ReadTracker } from "../core/reads.js";
 import type { RecoveryLog } from "../core/recovery.js";
+import type { ShareIds } from "../core/shares.js";
 import type { ServerState } from "../core/state.js";
 import type { Logger } from "../log.js";
 
@@ -31,6 +32,7 @@ export interface ToolContext {
   lock: WriteLock;
   recovery: RecoveryLog;
   elicitor: Elicitor;
+  shareIds: ShareIds;
 }
 
 export interface ToolOutput<O> {
@@ -81,7 +83,7 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodObject>(
   server: McpServer,
   log: Logger,
   def: ToolDefinition<I, O>,
-): void {
+): RegisteredTool {
   const handler = async (args: z.output<I>, extra: Extra): Promise<CallToolResult> => {
     try {
       const out = await def.handler(args, extra);
@@ -114,7 +116,7 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodObject>(
       );
     }
   };
-  server.registerTool(
+  return server.registerTool(
     def.name,
     {
       title: def.title,
@@ -127,7 +129,7 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodObject>(
   );
 }
 
-export type Registrar = (server: McpServer, ctx: ToolContext) => void;
+export type Registrar = (server: McpServer, ctx: ToolContext) => RegisteredTool;
 
 // Common schema pieces.
 

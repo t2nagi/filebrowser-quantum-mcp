@@ -124,6 +124,22 @@ describe("fb_write_file", () => {
     expect(await read(plain, p("/w/keep.txt"))).toBe("original");
   });
 
+  it("parallel calls never pick the same alternative name (design §6.2.2 step 6)", async () => {
+    await call(plain, "fb_write_file", { path: p("/w/race.txt"), content: "0" });
+    const results = await Promise.all(
+      [1, 2, 3].map((n) =>
+        call(plain, "fb_write_file", {
+          path: p("/w/race.txt"),
+          content: String(n),
+          onConflict: "rename",
+        }),
+      ),
+    );
+    const paths = results.map((r) => ok<{ path: string }>(r).path).sort();
+    expect(paths).toEqual([p("/w/race(1).txt"), p("/w/race(2).txt"), p("/w/race(3).txt")]);
+    expect(await read(plain, p("/w/race.txt"))).toBe("0");
+  });
+
   it("asks the user; cancel changes nothing", async () => {
     next = { action: "accept", content: { choice: "cancel" } };
     const before = asking.asked.length;

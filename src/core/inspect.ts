@@ -6,6 +6,7 @@ import type { CallOptions, FileBrowserClient } from "../client/api.js";
 import { ToolError } from "../client/errors.js";
 import { checkNewName, foldName, invalidName } from "./names.js";
 import { joinPath } from "./paths.js";
+import { ownShares } from "./shares.js";
 import type { ServerFacts } from "./state.js";
 
 export type Probe =
@@ -171,18 +172,8 @@ export class Inspector {
     if (!this.shares) {
       this.shares = this.client.listShares(this.opts).then((list) => {
         const bySource = new Map<string, string[]>();
-        for (const share of list) {
-          if (share.username !== this.facts.username || !share.source || !share.path) continue;
-          const info = this.facts.sources.find((s) => s.name === share.source);
-          if (!info) continue;
-          const scope = info.scope.replace(/\/+$/, "") || "/";
-          const path = share.path.replace(/\/+$/, "") || "/";
-          let relative: string;
-          if (scope === "/") relative = path;
-          else if (path === scope) relative = "/";
-          else if (path.startsWith(`${scope}/`)) relative = path.slice(scope.length);
-          else continue; // outside the user's scope
-          bySource.set(share.source, [...(bySource.get(share.source) ?? []), relative]);
+        for (const share of ownShares(list, this.facts)) {
+          bySource.set(share.source, [...(bySource.get(share.source) ?? []), share.path]);
         }
         return bySource;
       });

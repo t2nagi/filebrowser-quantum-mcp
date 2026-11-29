@@ -151,6 +151,17 @@ export interface FlowDeps {
 export interface CallInfo {
   signal: AbortSignal;
   requestId: string | number;
+  /** Start progress notifications while waiting (design §5.4); returns a stop function. */
+  progress?: (message: string) => () => void;
+}
+
+async function withProgress<T>(call: CallInfo, message: string, fn: () => Promise<T>): Promise<T> {
+  const stop = call.progress?.(message);
+  try {
+    return await fn();
+  } finally {
+    stop?.();
+  }
 }
 
 export type FlowOutcome<R> =
@@ -451,11 +462,13 @@ export async function runWriteFlow<R>(
         external,
         firstSuggestion ? baseName(firstSuggestion) : "name(1).ext",
       );
-      const answer = await askUser(elicitor, question, {
-        timeout: config.confirmTimeoutMs,
-        signal: call.signal,
-        relatedRequestId: call.requestId,
-      });
+      const answer = await withProgress(call, "Waiting for the user's confirmation", () =>
+        askUser(elicitor, question, {
+          timeout: config.confirmTimeoutMs,
+          signal: call.signal,
+          relatedRequestId: call.requestId,
+        }),
+      );
       if (!answer.ok) {
         if (answer.aborted) throw new ToolError("cancelled", "The tool call was cancelled.");
         return {
@@ -544,8 +557,14 @@ export async function runWriteFlow<R>(
         }
 
         const run = makeRunCtx(deps, spec.tool, call);
-        const result = await spec.execute(finals, run);
-        return { finals, result, run };
+        try {
+          const result = await withProgress(call, "Working on FileBrowser", () =>
+            spec.execute(finals, run),
+          );
+          return { finals, result, run };
+        } catch (err) {
+          throw withWriteDetails(err, run);
+        }
       });
 
       if (outcome === "changed") {
@@ -589,7 +608,29 @@ function cancelledConflict(p: Prepared): ConflictOut {
   return c;
 }
 
-function makeRunCtx(deps: FlowDeps, tool: string, call: CallInfo): RunCtx {
+/**
+ * Add what was already created or left behind to a write error (design §5.6: write
+ * errors may carry leftovers and createdFolders), so the LLM can tell the user.
+ */
+export function withWriteDetails(err: unknown, run: RunCtx): unknown {
+  if (!(err instanceof ToolError)) return err;
+  if (run.leftovers.length === 0 && run.createdFolders.length === 0) return err;
+  const details: Record<string, unknown> = { ...(err.details ?? {}) };
+  if (run.leftovers.length > 0) details.leftovers = run.leftovers;
+  if (run.createdFolders.length > 0) details.createdFolders = run.createdFolders;
+  const init: {
+    status?: number;
+    source?: string;
+    path?: string;
+    details: Record<string, unknown>;
+  } = { details };
+  if (err.status !== undefined) init.status = err.status;
+  if (err.source !== undefined) init.source = err.source;
+  if (err.path !== undefined) init.path = err.path;
+  return new ToolError(err.kind, err.message, init);
+}
+
+export function makeRunCtx(deps: FlowDeps, tool: string, call: CallInfo): RunCtx {
   const run: RunCtx = {
     createdFolders: [],
     leftovers: [],

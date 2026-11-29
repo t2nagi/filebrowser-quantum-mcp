@@ -67,6 +67,17 @@ export interface MoveCopyResult {
   failed: MoveCopyItem[];
 }
 
+export interface BulkDeleteItem {
+  source: string;
+  path: string;
+  message?: string;
+}
+
+export interface BulkDeleteResult {
+  succeeded: BulkDeleteItem[];
+  failed: BulkDeleteItem[];
+}
+
 export interface ArchiveRequest {
   fromSource: string;
   toSource: string;
@@ -290,6 +301,54 @@ export class FileBrowserClient {
       timeoutMs: this.longTimeoutMs,
       signal: opts.signal,
       errorContext: { source: req.toSource, path: req.destination },
+    });
+  }
+
+  /** DELETE /api/resources/bulk. The body is a bare array. 200 / 207 carry {succeeded, failed}. */
+  async bulkDelete(
+    items: { source: string; path: string }[],
+    opts: CallOptions = {},
+  ): Promise<BulkDeleteResult> {
+    const { status, body } = await this.http.jsonWithStatus<
+      Partial<BulkDeleteResult> & { message?: string }
+    >({
+      method: "DELETE",
+      path: "/api/resources/bulk",
+      body: JSON.stringify(items),
+      contentType: "application/json",
+      timeoutMs: this.longTimeoutMs,
+      signal: opts.signal,
+      okStatuses: [207, 500],
+    });
+    if (!Array.isArray(body.succeeded) && !Array.isArray(body.failed)) {
+      throw errorFromHttp(status, typeof body.message === "string" ? body.message : "");
+    }
+    return { succeeded: body.succeeded ?? [], failed: body.failed ?? [] };
+  }
+
+  /** POST /api/share. */
+  createShare(
+    body: Record<string, unknown>,
+    opts: CallOptions = {},
+  ): Promise<ShareEntry & { shareURL?: string }> {
+    return this.http.json({
+      method: "POST",
+      path: "/api/share",
+      body: JSON.stringify(body),
+      contentType: "application/json",
+      signal: opts.signal,
+      errorContext: { source: String(body.source), path: String(body.path) },
+    });
+  }
+
+  /** DELETE /api/share?hash. 400 "share not found" means not_found. */
+  async deleteShare(hash: string, opts: CallOptions = {}): Promise<void> {
+    await this.http.request({
+      method: "DELETE",
+      path: "/api/share",
+      query: { hash },
+      signal: opts.signal,
+      errorContext: { shareDelete: true },
     });
   }
 
