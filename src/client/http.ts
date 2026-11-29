@@ -1,7 +1,12 @@
 // fetch wrapper: auth header, timeouts, cancellation, no redirects, response size cap (design §4, §5.4, §5.8).
 
 import type { Logger } from "../log.js";
-import { errorFromHttp, type HttpErrorContext, ToolError } from "./errors.js";
+import {
+  errorFromHttp,
+  type HttpErrorContext,
+  sanitizeServerMessage,
+  ToolError,
+} from "./errors.js";
 
 export type QueryValue = string | number | boolean | undefined | readonly string[];
 
@@ -88,7 +93,7 @@ export class HttpClient {
       text = await readLimited(response, opts.maxBytes ?? DEFAULT_MAX_BYTES);
     } catch (err) {
       if (err instanceof ToolError) throw err;
-      throw this.transportError(err, timeout, opts);
+      throw this.transportError(err, timeout, opts, response.status);
     }
 
     if (response.status < 200 || response.status >= 300) {
@@ -106,7 +111,16 @@ export class HttpClient {
     }
   }
 
-  private transportError(err: unknown, timeout: AbortSignal, opts: RequestOptions): ToolError {
+  /**
+   * @param status set when the response headers arrived and reading the body failed:
+   *   the server was reached, but the connection broke mid-response.
+   */
+  private transportError(
+    err: unknown,
+    timeout: AbortSignal,
+    opts: RequestOptions,
+    status?: number,
+  ): ToolError {
     const init = opts.errorContext ?? {};
     if (timeout.aborted) {
       return new ToolError("timeout", "The request to FileBrowser timed out.", init);
@@ -114,12 +128,22 @@ export class HttpClient {
     if (opts.signal?.aborted) {
       return new ToolError("cancelled", "The request was cancelled.", init);
     }
-    const detail = err instanceof Error ? err.message : String(err);
-    this.log.debug(`network error: ${detail}`);
+    // fetch only says "fetch failed"; the useful part (ECONNRESET, "other side closed", ...)
+    // is in err.cause. It never contains the token, but may contain a host name or path.
+    const cause = describeCause(err);
+    this.log.warn(`${opts.method} ${opts.path} failed: ${cause}`);
+    const details = { cause, phase: status === undefined ? "connect" : "read_body" };
+    if (status !== undefined) {
+      return new ToolError(
+        "network_error",
+        `FileBrowser answered (HTTP ${status}), but the connection broke while the response was being read. A proxy in front of FileBrowser may have cut it off, or the server may have failed mid-response.`,
+        { ...init, status, details },
+      );
+    }
     return new ToolError(
       "network_error",
-      "Could not reach FileBrowser. Check FILEBROWSER_URL and that the server is running.",
-      init,
+      "Could not reach FileBrowser, or the connection was closed before a response arrived. Check FILEBROWSER_URL, that the server is running, and any proxy in front of it.",
+      { ...init, details },
     );
   }
 }
@@ -160,4 +184,21 @@ function extractServerMessage(text: string): string {
 
 function stripQueryAndFragment(location: string): string {
   return location.replace(/[?#].*$/, "");
+}
+
+/** "fetch failed" plus the codes and messages of err.cause, sanitized (design §5.6). */
+function describeCause(err: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = err;
+  for (let depth = 0; current !== undefined && current !== null && depth < 4; depth++) {
+    if (current instanceof Error) {
+      const code = (current as { code?: unknown }).code;
+      parts.push(typeof code === "string" ? `${code}: ${current.message}` : current.message);
+      current = (current as { cause?: unknown }).cause;
+    } else {
+      parts.push(String(current));
+      break;
+    }
+  }
+  return sanitizeServerMessage(parts.join(" <- "));
 }

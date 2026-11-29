@@ -9,3 +9,5 @@ dev
 docs
 *.log
 .DS_Store
+dist
+test

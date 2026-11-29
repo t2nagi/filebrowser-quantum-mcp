@@ -89,6 +89,41 @@ describe("HttpClient", () => {
     );
   });
 
+  it("includes the underlying cause and tells connect failures from broken responses", async () => {
+    const refused = client(async () => {
+      throw new TypeError("fetch failed", {
+        cause: Object.assign(new Error("connect ECONNREFUSED 10.0.0.1:443"), {
+          code: "ECONNREFUSED",
+        }),
+      });
+    });
+    const err1 = await failure(refused.request({ method: "GET", path: "/api/x" }));
+    expect(err1.kind).toBe("network_error");
+    expect(err1.details).toMatchObject({ phase: "connect" });
+    expect(String(err1.details?.cause)).toContain("ECONNREFUSED");
+
+    const broken = client(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode("[{"));
+              controller.error(
+                new TypeError("terminated", { cause: new Error("other side closed") }),
+              );
+            },
+          }),
+          { status: 200 },
+        ),
+    );
+    const err2 = await failure(broken.request({ method: "GET", path: "/api/x" }));
+    expect(err2.kind).toBe("network_error");
+    expect(err2.status).toBe(200);
+    expect(err2.details).toMatchObject({ phase: "read_body" });
+    expect(String(err2.details?.cause)).toContain("other side closed");
+    expect(lines.join("")).not.toContain("secret-token");
+  });
+
   it("reports cancellation by the MCP client", async () => {
     const ac = new AbortController();
     const c = client(
