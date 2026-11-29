@@ -22,6 +22,8 @@ export interface RequestOptions {
   /** Response size cap in bytes. Default: 64 MiB. */
   maxBytes?: number;
   errorContext?: HttpErrorContext;
+  /** Non-2xx statuses whose body should be returned instead of thrown (PATCH 207 / 500). */
+  okStatuses?: readonly number[];
 }
 
 export interface HttpResponse {
@@ -96,16 +98,21 @@ export class HttpClient {
       throw this.transportError(err, timeout, opts, response.status);
     }
 
-    if (response.status < 200 || response.status >= 300) {
+    const accepted = opts.okStatuses?.includes(response.status) === true;
+    if (!accepted && (response.status < 200 || response.status >= 300)) {
       throw errorFromHttp(response.status, extractServerMessage(text), opts.errorContext);
     }
     return { status: response.status, text };
   }
 
   async json<T>(opts: RequestOptions): Promise<T> {
-    const { text } = await this.request(opts);
+    return (await this.jsonWithStatus<T>(opts)).body;
+  }
+
+  async jsonWithStatus<T>(opts: RequestOptions): Promise<{ status: number; body: T }> {
+    const { status, text } = await this.request(opts);
     try {
-      return JSON.parse(text) as T;
+      return { status, body: JSON.parse(text) as T };
     } catch {
       throw new ToolError("server_error", "The server returned a response that is not valid JSON.");
     }
@@ -201,4 +208,14 @@ function describeCause(err: unknown): string {
     }
   }
   return sanitizeServerMessage(parts.join(" <- "));
+}
+
+/**
+ * True when a failed request certainly never reached the server (name lookup failed or
+ * the connection was refused), so a write was not sent. Anything else may have been sent.
+ */
+export function certainlyNotSent(err: unknown): boolean {
+  if (!(err instanceof ToolError) || err.kind !== "network_error") return false;
+  if (err.details?.phase !== "connect") return false;
+  return /\b(ENOTFOUND|EAI_AGAIN|ECONNREFUSED)\b/.test(String(err.details?.cause ?? ""));
 }

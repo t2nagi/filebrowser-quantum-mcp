@@ -47,8 +47,8 @@ afterEach(async () => {
 });
 
 describe("tool list", () => {
-  it("registers the six read tools with explicit annotations and strict schemas", async () => {
-    c = await connect(env, fakeFetch());
+  it("registers only the six read tools in read-only mode, with explicit annotations and strict schemas", async () => {
+    c = await connect({ ...env, FILEBROWSER_READ_ONLY: "true" }, fakeFetch());
     const { tools } = await c.client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "fb_find_duplicates",
@@ -67,6 +67,29 @@ describe("tool list", () => {
       });
       expect(t.inputSchema.additionalProperties).toBe(false);
       expect(t.outputSchema?.additionalProperties).toBe(false);
+    }
+  });
+
+  it("registers the seven write tools when not read-only, all hints explicit", async () => {
+    c = await connect(env, fakeFetch());
+    const { tools } = await c.client.listTools();
+    const write = tools.filter((t) => t.annotations?.readOnlyHint === false).map((t) => t.name);
+    expect(write.sort()).toEqual([
+      "fb_archive",
+      "fb_copy",
+      "fb_create_folder",
+      "fb_move",
+      "fb_rename",
+      "fb_unarchive",
+      "fb_write_file",
+    ]);
+    for (const t of tools) {
+      expect(Object.keys(t.annotations ?? {}).sort()).toEqual([
+        "destructiveHint",
+        "idempotentHint",
+        "openWorldHint",
+        "readOnlyHint",
+      ]);
     }
   });
 
@@ -106,10 +129,15 @@ describe("startup checks", () => {
 
   it("keeps running when the server is unreachable, and tools answer network_error", async () => {
     c = await connect(env, (async () => {
-      throw new TypeError("fetch failed");
+      throw new TypeError("fetch failed", {
+        cause: Object.assign(new Error("getaddrinfo ENOTFOUND fb.example.com"), {
+          code: "ENOTFOUND",
+        }),
+      });
     }) as typeof fetch);
     const err = errorOf(await call(c, "fb_list_sources"));
     expect(err.kind).toBe("network_error");
+    expect(err.details).toMatchObject({ checkError: "network_error", phase: "connect" });
   });
 });
 

@@ -2,6 +2,7 @@
 // Server quirks are absorbed here, so callers always get absolute paths and real content.
 
 import { toAbsolutePath } from "../core/paths.js";
+import { errorFromHttp } from "./errors.js";
 import type { HttpClient } from "./http.js";
 import type {
   DuplicateFile,
@@ -51,6 +52,48 @@ export interface Duplicates {
   groups: { count: number; size: number; files: DuplicateFile[] }[];
   incomplete: boolean;
   reason: string | null;
+}
+
+export interface MoveCopyItem {
+  fromSource: string;
+  fromPath: string;
+  toSource: string;
+  toPath: string;
+  message?: string;
+}
+
+export interface MoveCopyResult {
+  succeeded: MoveCopyItem[];
+  failed: MoveCopyItem[];
+}
+
+export interface ArchiveRequest {
+  fromSource: string;
+  toSource: string;
+  paths: string[];
+  destination: string;
+  format: "zip" | "tar.gz";
+  compression?: number;
+}
+
+export interface UnarchiveRequest {
+  fromSource: string;
+  toSource: string;
+  path: string;
+  destination: string;
+  filenameEncoding?: string;
+}
+
+export interface ShareEntry {
+  hash?: string;
+  source?: string;
+  /** From the source root, not the user's scope (verified). */
+  path?: string;
+  username?: string;
+  expire?: number;
+  hasPassword?: boolean;
+  downloads?: number;
+  downloadsLimit?: number;
 }
 
 export class FileBrowserClient {
@@ -154,5 +197,105 @@ export class FileBrowserClient {
       incomplete: res.incomplete === true,
       reason: res.reason || null,
     };
+  }
+
+  // ---- Writes -------------------------------------------------------------
+
+  /** POST a new file (no override: 409 if something already exists). */
+  async createFile(
+    source: string,
+    path: string,
+    content: Uint8Array,
+    opts: CallOptions & { timeoutMs?: number } = {},
+  ): Promise<void> {
+    await this.http.request({
+      method: "POST",
+      path: "/api/resources",
+      query: { source, path },
+      body: content,
+      contentType: "application/octet-stream",
+      timeoutMs: opts.timeoutMs,
+      signal: opts.signal,
+      errorContext: { source, path },
+    });
+  }
+
+  /** POST ?isDir=true. The server creates missing parents. 409 if it exists. */
+  async createFolder(source: string, path: string, opts: CallOptions = {}): Promise<void> {
+    await this.http.request({
+      method: "POST",
+      path: "/api/resources",
+      query: { source, path: path.endsWith("/") ? path : `${path}/`, isDir: "true" },
+      signal: opts.signal,
+      errorContext: { source, path },
+    });
+  }
+
+  async deleteResource(source: string, path: string, opts: CallOptions = {}): Promise<void> {
+    await this.http.request({
+      method: "DELETE",
+      path: "/api/resources",
+      query: { source, path },
+      signal: opts.signal,
+      errorContext: { source, path },
+    });
+  }
+
+  /**
+   * PATCH /api/resources (copy / move / rename). The server overwrites existing
+   * destinations unconditionally, so callers must have checked for conflicts.
+   * 200 / 207 / 500 all carry {succeeded, failed}.
+   */
+  async moveCopy(
+    action: "copy" | "move" | "rename",
+    items: MoveCopyItem[],
+    opts: CallOptions = {},
+  ): Promise<MoveCopyResult> {
+    const { status, body } = await this.http.jsonWithStatus<
+      Partial<MoveCopyResult> & { message?: string }
+    >({
+      method: "PATCH",
+      path: "/api/resources",
+      body: JSON.stringify({ action, items }),
+      contentType: "application/json",
+      timeoutMs: this.longTimeoutMs,
+      signal: opts.signal,
+      okStatuses: [207, 500],
+    });
+    if (!Array.isArray(body.succeeded) && !Array.isArray(body.failed)) {
+      // A plain {status, message} error (for example a 500 before any item ran).
+      throw errorFromHttp(status, typeof body.message === "string" ? body.message : "");
+    }
+    return { succeeded: body.succeeded ?? [], failed: body.failed ?? [] };
+  }
+
+  async archive(req: ArchiveRequest, opts: CallOptions = {}): Promise<void> {
+    await this.http.request({
+      method: "POST",
+      path: "/api/resources/archive",
+      body: JSON.stringify({ ...req, deleteAfter: false }),
+      contentType: "application/json",
+      timeoutMs: this.longTimeoutMs,
+      signal: opts.signal,
+      errorContext: { source: req.toSource, path: req.destination },
+    });
+  }
+
+  async unarchive(req: UnarchiveRequest, opts: CallOptions = {}): Promise<void> {
+    await this.http.request({
+      method: "POST",
+      path: "/api/resources/unarchive",
+      body: JSON.stringify({ ...req, deleteAfter: false }),
+      contentType: "application/json",
+      timeoutMs: this.longTimeoutMs,
+      signal: opts.signal,
+      errorContext: { source: req.toSource, path: req.destination },
+    });
+  }
+
+  listShares(opts: CallOptions = {}): Promise<ShareEntry[]> {
+    return this.http
+      .json<ShareEntry[] | null>({ method: "GET", path: "/api/share/list", signal: opts.signal })
+      .then((list) => list ?? []);
   }
 }

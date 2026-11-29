@@ -1,6 +1,11 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import {
+  type CallToolResult,
+  type ElicitRequest,
+  ElicitRequestSchema,
+  type ElicitResult,
+} from "@modelcontextprotocol/sdk/types.js";
 import { expect } from "vitest";
 import { type Config, loadConfig } from "../../src/config.js";
 import { FatalStartupError } from "../../src/core/state.js";
@@ -12,13 +17,19 @@ export interface Connected {
   config: Config;
   logs: string[];
   fatal: FatalStartupError[];
+  /** Elicitation requests the server sent (when the client supports elicitation). */
+  asked: ElicitRequest["params"][];
   close: () => Promise<void>;
 }
+
+/** How the test client answers elicitation. Omit to make a client without elicitation. */
+export type Answerer = (params: ElicitRequest["params"]) => ElicitResult | Promise<ElicitResult>;
 
 /** Start the MCP server in-process and connect an SDK client to it. */
 export async function connect(
   env: Record<string, string | undefined>,
   fetchImpl?: typeof fetch,
+  answer?: Answerer,
 ): Promise<Connected> {
   const config = loadConfig(env);
   const logs: string[] = [];
@@ -28,13 +39,24 @@ export async function connect(
   await state.initialize();
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await server.connect(serverTransport);
-  const client = new Client({ name: "test", version: "0.0.0" });
+  const asked: ElicitRequest["params"][] = [];
+  const client = new Client(
+    { name: "test", version: "0.0.0" },
+    answer ? { capabilities: { elicitation: { form: {} } } } : {},
+  );
+  if (answer) {
+    client.setRequestHandler(ElicitRequestSchema, async (req) => {
+      asked.push(req.params);
+      return answer(req.params);
+    });
+  }
   await client.connect(clientTransport);
   return {
     client,
     config,
     logs,
     fatal,
+    asked,
     close: async () => {
       await client.close();
       await server.close();
@@ -53,12 +75,16 @@ export async function call(
 
 export function errorOf(
   result: CallToolResult,
-): { kind: string; message: string } & Record<string, unknown> {
+): { kind: string; message: string; details?: Record<string, unknown> } & Record<string, unknown> {
   if (!result.isError) throw new Error(`expected an error, got ${JSON.stringify(result)}`);
   expect(result.structuredContent).toBeUndefined();
   const first = result.content[0];
   if (first?.type !== "text") throw new Error("no text content");
-  return (JSON.parse(first.text) as { error: { kind: string; message: string } }).error;
+  return (
+    JSON.parse(first.text) as {
+      error: { kind: string; message: string; details?: Record<string, unknown> };
+    }
+  ).error;
 }
 
 export function ok<T = Record<string, unknown>>(result: CallToolResult): T {

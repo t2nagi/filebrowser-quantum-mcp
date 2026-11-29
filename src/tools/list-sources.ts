@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { previousOperationSchema } from "../core/recovery.js";
 import { defineTool, READ_ONLY_ANNOTATIONS, type Registrar } from "./common.js";
 
 const outputSchema = z.strictObject({
@@ -24,6 +25,7 @@ const outputSchema = z.strictObject({
       "Whether writes into shared folders can be detected (needs the token's share permission).",
     ),
   defaultSource: z.string().nullable(),
+  previousOperation: previousOperationSchema.optional(),
 });
 
 export const registerListSources: Registrar = (server, ctx) =>
@@ -35,6 +37,7 @@ export const registerListSources: Registrar = (server, ctx) =>
     inputSchema: z.strictObject({}),
     outputSchema,
     annotations: READ_ONLY_ANNOTATIONS,
+    previous: ctx.recovery,
     handler: async () => {
       const facts = await ctx.state.ready();
       return {

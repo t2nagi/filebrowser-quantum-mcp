@@ -5,7 +5,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { FileBrowserClient } from "./client/api.js";
 import { HttpClient } from "./client/http.js";
 import { type Config, effectiveFlags } from "./config.js";
+import type { Elicitor, ElicitResult } from "./core/confirm.js";
+import { WriteLock } from "./core/lock.js";
 import { ReadTracker } from "./core/reads.js";
+import { RecoveryLog } from "./core/recovery.js";
 import { type FatalStartupError, ServerState } from "./core/state.js";
 import type { Logger } from "./log.js";
 import { UNTRUSTED_NOTE } from "./tools/common.js";
@@ -46,6 +49,24 @@ export function buildServer(
     { name: "filebrowser-quantum-mcp", version: VERSION },
     { instructions: instructions(config) },
   );
-  registerTools(server, { config, client, state, reads: new ReadTracker(), log });
+  const elicitor: Elicitor = {
+    supported: () => server.server.getClientCapabilities()?.elicitation?.form !== undefined,
+    ask: async (params, opts) =>
+      (await server.server.elicitInput(
+        // The schema is built by core/confirm.ts from a fixed set of shapes (enum, boolean).
+        { mode: "form", ...params } as Parameters<typeof server.server.elicitInput>[0],
+        opts,
+      )) as ElicitResult,
+  };
+  registerTools(server, {
+    config,
+    client,
+    state,
+    reads: new ReadTracker(),
+    log,
+    lock: new WriteLock(),
+    recovery: new RecoveryLog(log),
+    elicitor,
+  });
   return { server, state };
 }

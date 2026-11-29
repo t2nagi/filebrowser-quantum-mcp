@@ -157,3 +157,23 @@ export function errorFromHttp(
   }
   return new ToolError("server_error", withServer(`Unexpected HTTP status ${status}.`), init);
 }
+
+/** Kind of one failed item of a bulk operation, from its message (design §5.6). */
+export function kindFromItemMessage(message: string): ErrorKind {
+  const m = message.toLowerCase();
+  if (m.includes("no such file or directory") || m.includes("could not resolve source path")) {
+    return "not_found";
+  }
+  if (m.includes("destination directory does not exist")) return "not_found";
+  if (m.includes("file exists") || m.includes("is a directory") || m.includes("not a directory")) {
+    return "already_exists";
+  }
+  if (m.includes("read-only")) return "read_only";
+  if (m.includes("permission denied") || m.includes("not allowed") || m.includes("not viewable")) {
+    return "permission_denied";
+  }
+  if (m.includes("to itself") || m.includes("within itself") || m.includes("circular reference")) {
+    return "invalid_argument";
+  }
+  return "server_error";
+}

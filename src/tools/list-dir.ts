@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ToolError } from "../client/errors.js";
 import type { ResourceEntry } from "../client/types.js";
 import { normalizePath } from "../core/paths.js";
+import { previousOperationSchema } from "../core/recovery.js";
 import { resolveSource } from "../core/sources.js";
 import { defineTool, pathArg, READ_ONLY_ANNOTATIONS, type Registrar, sourceArg } from "./common.js";
 
@@ -30,6 +31,7 @@ const outputSchema = z.strictObject({
   ),
   total: z.number().int(),
   nextOffset: z.number().int().nullable(),
+  previousOperation: previousOperationSchema.optional(),
 });
 
 /** Sort by UTF-8 byte order (design §6.3), encoding each name once. */
@@ -49,6 +51,7 @@ export const registerListDir: Registrar = (server, ctx) =>
     inputSchema,
     outputSchema,
     annotations: READ_ONLY_ANNOTATIONS,
+    previous: ctx.recovery,
     handler: async (args, extra) => {
       const facts = await ctx.state.ready();
       const source = resolveSource(facts, args.source);

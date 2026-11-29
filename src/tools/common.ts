@@ -12,8 +12,11 @@ import { z } from "zod";
 import type { FileBrowserClient } from "../client/api.js";
 import { ToolError } from "../client/errors.js";
 import type { Config } from "../config.js";
+import type { Elicitor } from "../core/confirm.js";
+import type { WriteLock } from "../core/lock.js";
 import { MAX_PATH_BYTES } from "../core/paths.js";
 import type { ReadTracker } from "../core/reads.js";
+import type { RecoveryLog } from "../core/recovery.js";
 import type { ServerState } from "../core/state.js";
 import type { Logger } from "../log.js";
 
@@ -25,12 +28,17 @@ export interface ToolContext {
   state: ServerState;
   reads: ReadTracker;
   log: Logger;
+  lock: WriteLock;
+  recovery: RecoveryLog;
+  elicitor: Elicitor;
 }
 
 export interface ToolOutput<O> {
   structured: O;
   /** Overrides the default single JSON text block (used by fb_read_file). */
   content?: CallToolResult["content"];
+  /** A sentence for the LLM, sent as a second text block after the JSON. */
+  note?: string;
 }
 
 type Hints = Required<Omit<ToolAnnotations, "title">>;
@@ -60,6 +68,8 @@ export interface ToolDefinition<I extends z.ZodObject, O extends z.ZodObject> {
   /** All four hints, always explicit (design §6.1). */
   annotations: Hints;
   handler: (args: z.output<I>, extra: Extra) => Promise<ToolOutput<z.output<O>>>;
+  /** Attach a pending `previousOperation` (design §5.4) to successful results. */
+  previous?: RecoveryLog;
 }
 
 /**
@@ -75,7 +85,11 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodObject>(
   const handler = async (args: z.output<I>, extra: Extra): Promise<CallToolResult> => {
     try {
       const out = await def.handler(args, extra);
-      const parsed = def.outputSchema.safeParse(out.structured);
+      const previous = def.previous?.take();
+      const structured = previous
+        ? { ...(out.structured as Record<string, unknown>), previousOperation: previous }
+        : out.structured;
+      const parsed = def.outputSchema.safeParse(structured);
       if (!parsed.success) {
         log.error(
           `${def.name}: result does not match the output schema: ${z.prettifyError(parsed.error)}`,
@@ -85,9 +99,10 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodObject>(
         );
       }
       const structuredContent = parsed.data as Record<string, unknown>;
+      const json = { type: "text" as const, text: JSON.stringify(structuredContent) };
       return {
         structuredContent,
-        content: out.content ?? [{ type: "text", text: JSON.stringify(structuredContent) }],
+        content: out.content ?? (out.note ? [json, { type: "text", text: out.note }] : [json]),
       };
     } catch (err) {
       if (err instanceof ToolError) return errorResult(err);
