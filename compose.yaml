@@ -1,0 +1,80 @@
+# Development environment for filebrowser-quantum-mcp.
+# Everything runs in containers; the host only needs Docker.
+# See docs/development.md for usage.
+
+name: filebrowser-quantum-mcp
+
+services:
+  # Node.js toolchain: build, test, and run the MCP server.
+  dev:
+    build:
+      context: ./dev
+      dockerfile: Dockerfile.dev
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    init: true
+    volumes:
+      - .:/workspace
+      # Keep Linux node_modules and the npm cache out of the host folder.
+      - node_modules:/workspace/node_modules
+      - npm_cache:/home/node/.npm
+    environment:
+      FILEBROWSER_URL: http://filebrowser
+      # Non-admin user "mcp-tester" (dev/scripts/create-test-user.sh). The MCP server uses this.
+      FILEBROWSER_TOKEN: ${FILEBROWSER_TOKEN:-}
+      # Non-admin user "mcp-limited" without delete/share, for permission-error tests.
+      FILEBROWSER_LIMITED_TOKEN: ${FILEBROWSER_LIMITED_TOKEN:-}
+      # Dev admin (dev/scripts/create-token.sh). Test setup / cleanup only; never give it to the MCP server.
+      FILEBROWSER_ADMIN_TOKEN: ${FILEBROWSER_ADMIN_TOKEN:-}
+      FILEBROWSER_DEFAULT_SOURCE: ${FILEBROWSER_DEFAULT_SOURCE:-fixtures}
+      # Development only: plain HTTP is allowed for the compose-internal host
+      # "filebrowser" and nothing else, so pointing FILEBROWSER_URL at a real
+      # server over http:// is still refused.
+      FILEBROWSER_ALLOW_INSECURE_HTTP_HOSTS: filebrowser
+    ports:
+      # MCP Inspector (UI and proxy). Published on localhost only.
+      - "127.0.0.1:6274:6274"
+      - "127.0.0.1:6277:6277"
+    depends_on:
+      filebrowser:
+        condition: service_healthy
+
+  # FileBrowser Quantum pinned to the supported version, for manual and integration tests.
+  filebrowser:
+    image: gtstef/filebrowser:2.1.0-stable-slim
+    environment:
+      FILEBROWSER_CONFIG: /home/filebrowser/config/config.yaml
+      FILEBROWSER_DATABASE_PATH: /home/filebrowser/data/database.sqlite
+    volumes:
+      - ./dev/filebrowser/config.yaml:/home/filebrowser/config/config.yaml:ro
+      - filebrowser_data:/home/filebrowser/data
+      # Source "fixtures": sample files tracked in git, read-only.
+      - ./dev/fixtures:/srv/fixtures:ro
+      # Source "scratch": writable area for write/move/delete tests.
+      - filebrowser_scratch:/srv/scratch
+    ports:
+      - "127.0.0.1:${FILEBROWSER_PORT:-18080}:80"
+    # Declared explicitly so "dev" does not depend on the image's own HEALTHCHECK.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:80/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
+    depends_on:
+      filebrowser-init:
+        condition: service_completed_successfully
+
+  # One-shot job: give the FileBrowser user (uid 1000) ownership of its volumes.
+  filebrowser-init:
+    image: busybox:1.37
+    command: ["chown", "-R", "1000:1000", "/home/filebrowser/data", "/srv/scratch"]
+    volumes:
+      - filebrowser_data:/home/filebrowser/data
+      - filebrowser_scratch:/srv/scratch
+
+volumes:
+  node_modules:
+  npm_cache:
+  filebrowser_data:
+  filebrowser_scratch:

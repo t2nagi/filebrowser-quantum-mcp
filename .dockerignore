@@ -1,0 +1,11 @@
+# Keep the build context small and free of secrets.
+.git
+.env
+.env.*
+node_modules
+coverage
+dev
+.devcontainer
+docs
+*.log
+.DS_Store

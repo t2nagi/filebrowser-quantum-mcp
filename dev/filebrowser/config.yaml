@@ -1,0 +1,36 @@
+# FileBrowser Quantum v2.1.0-stable config for local development only.
+# The admin credentials below are throwaway test values for the dev container.
+# Never reuse them anywhere else.
+
+http:
+  port: 80
+  baseURL: "/"
+
+server:
+  disableUpdateCheck: true
+  logging:
+    - levels: "info|error|warning"
+  sources:
+    # Sample files tracked in git (mounted read-only).
+    - path: "/srv/fixtures"
+      name: "fixtures"
+      config:
+        defaultEnabled: true
+        readOnly: true
+    # Writable area for write / move / delete tests (Docker volume).
+    - path: "/srv/scratch"
+      name: "scratch"
+      config:
+        defaultEnabled: true
+        # Report real file sizes (default false reports disk usage, e.g. 4096).
+        useLogicalSize: true
+
+auth:
+  methods:
+    password:
+      enabled: true
+      minLength: 5
+      signup: false
+      adminUsername: "admin"
+      # Dummy credential for the local dev container only (published on 127.0.0.1). Not a real secret.
+      adminPassword: "dummy-password-for-local-dev-only"

@@ -1,0 +1,14 @@
+# Development image (not the distribution image).
+# Node.js 24 is the lowest supported version, so we develop against it.
+FROM node:24-bookworm-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl git jq \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create volume mount points owned by "node" so named volumes inherit that owner.
+RUN mkdir -p /workspace/node_modules /home/node/.npm \
+    && chown -R node:node /workspace /home/node/.npm
+
+USER node
+WORKDIR /workspace

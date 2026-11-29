@@ -1,0 +1,15 @@
+{
+  "name": "filebrowser-quantum-mcp",
+  "dockerComposeFile": [
+    "../compose.yaml"
+  ],
+  "service": "dev",
+  "runServices": [
+    "dev",
+    "filebrowser"
+  ],
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "node",
+  "postCreateCommand": "if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi"
+}

@@ -1,0 +1,2 @@
+Hello from filebrowser-quantum-mcp fixtures.
+Second line.

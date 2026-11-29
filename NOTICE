@@ -1,0 +1,20 @@
+filebrowser-quantum-mcp
+Copyright 2026 t2nagi
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+This project is unofficial and is not affiliated with or endorsed by
+the FileBrowser Quantum project.
+
+--------------------------------------------------------------------------
+
+This product includes third-party material:
+
+docs/api/swagger-v2.1.0-stable.json
+  The Swagger (OpenAPI 2.0) specification of the FileBrowser Quantum
+  REST API, version v2.1.0-stable, generated from the FileBrowser Quantum
+  source code. It is redistributed unmodified.
+
+  Source:    https://github.com/gtsteffaniak/filebrowser
+  License:   Apache License, Version 2.0

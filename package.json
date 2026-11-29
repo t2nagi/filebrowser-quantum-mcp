@@ -1,0 +1,39 @@
+{
+  "name": "@t2nagi/filebrowser-quantum-mcp",
+  "version": "0.1.0-dev",
+  "description": "Unofficial MCP server for FileBrowser Quantum (read-only tools in this development build)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "filebrowser-quantum-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "README.ja.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "filebrowserCompat": ">=2.1.0 <2.2.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "biome check src test",
+    "format": "biome format --write src test",
+    "test": "vitest run test/unit test/mcp",
+    "test:integration": "vitest run test/integration --no-file-parallelism"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
