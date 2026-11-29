@@ -44,8 +44,8 @@ filebrowser-quantum-mcp は FileBrowser Quantum のバージョン番号とは�
 
 ### 1. API トークンを作る
 
-1. FileBrowser に、必要な権限だけを持つ MCP 用の**管理者ではない**ユーザーを作ります。このユーザーには `api` 権限が必要です。共有系ツールを使う場合は `share` 権限も必要です。スコープは、アシスタントに触らせてよいディレクトリに限り、Web で配信されるフォルダや、ほかの機器と同期するフォルダは含めないでください。管理者ユーザーのトークンでは起動を拒否します（管理者のトークンでは、全ユーザーの共有リンクと、そのユーザーのほかのトークンがすべて見えてしまうため）。
-2. そのユーザーでログインし、**Settings → API Management** でトークンを作ります。トークンには `api` 権限（共有系ツールを使うなら `api` と `share`）を付けてください。*minimal* トークンは、ユーザーの権限をすべて持つので作らないでください。
+1. 管理者として FileBrowser のユーザー管理を開き、必要な権限だけを持つ MCP 用の**管理者ではない**ユーザーを作ります。ユーザーの全体の権限で **API** を有効にし（共有系ツールを使う場合は **Share** も）、**Admin** は無効のままにします。API の権限がないと、そのユーザーは *API Management* を使えず、トークンを作れません。スコープは、アシスタントに触らせてよいディレクトリに限り、Web で配信されるフォルダや、ほかの機器と同期するフォルダは含めないでください。管理者ユーザーのトークンでは起動を拒否します（管理者のトークンでは、全ユーザーの共有リンクと、そのユーザーのほかのトークンがすべて見えてしまうため）。
+2. いったんログアウトしてそのユーザーでログインし、**Settings → API Management** でトークンを作ります。トークンには `api` 権限（共有系ツールを使うなら `api` と `share`）を付けてください。*minimal* トークンは、ユーザーの権限をすべて持つので作らないでください。
 
 MCP サーバーでできる操作は、このユーザーのソースごとの権限（`view` / `download` / `modify` / `create` / `delete`）と、トークンの権限の範囲に限られます。
 
@@ -96,9 +96,34 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
 }
 ```
 
-使う環境変数はそれぞれ `-e` で渡してください。`-t` は付けないでください（TTY が入ると stdio の通信が壊れます）。
+使う環境変数は、それぞれ `-e 名前` の形（値を書かず名前だけ）で渡し、値は `env` に書いてください。こうするとトークンがコマンドラインに出ず、ほかのプロセスから見えません。`-i` は必須です。`-t` は付けないでください（TTY が入ると stdio の通信が壊れます）。
 
 上の例のように、必ずバージョンを固定してください（`@0.1.0`、`:0.1.0`、またはイメージの digest）。最新版を自動で取得する指定は避けてください。npm パッケージには `npm-shrinkwrap.json` を含め、依存パッケージの版も固定します。`npm_config_ignore_scripts` は、トークンが環境変数にある間にインストールスクリプトを動かさないための設定です。パッケージは npm の provenance 付きで公開し、イメージは cosign で署名します。
+
+### ソースから動かす（リリースの公開前）
+
+npm パッケージとイメージを公開するまでは、このリポジトリからビルドして使います。
+
+**Docker**（ホストに Node.js は不要）:
+
+```bash
+git clone https://github.com/t2nagi/filebrowser-quantum-mcp.git
+cd filebrowser-quantum-mcp
+docker build -t filebrowser-quantum-mcp:dev .
+```
+
+上の Docker の設定で、イメージを `ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0` の代わりに `filebrowser-quantum-mcp:dev` にします。新しいコミットを取り込んだら、イメージをビルドし直してください。
+
+**Node.js 24 以上**:
+
+```bash
+git clone https://github.com/t2nagi/filebrowser-quantum-mcp.git
+cd filebrowser-quantum-mcp
+npm ci --ignore-scripts
+npm run build
+```
+
+設定は `"command": "node"`、`"args": ["/絶対パス/filebrowser-quantum-mcp/dist/index.js"]` とし、`env` は上と同じにします。クライアントが `node` や `docker` を見つけられない場合は、絶対パス（`which node`、`which docker` の結果）を書いてください。
 
 ### 環境変数
 

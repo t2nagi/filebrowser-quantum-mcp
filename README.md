@@ -42,8 +42,8 @@ The supported range is also declared in `package.json` as `filebrowserCompat`.
 
 ### 1. Create an API token
 
-1. In FileBrowser, create a **non-admin** user for MCP with only the permissions it needs. The user needs the `api` permission, plus `share` if you want the share tools. Limit its scope to a directory you are happy to let the assistant touch, and keep that directory out of anything served on the web or synced elsewhere. The server refuses to start with an admin user's token, because an admin token can see every user's share links and all of that user's other tokens.
-2. Sign in as that user and create a token in **Settings → API Management**. Give the token the `api` permission (`api` and `share` for the share tools). Do not create a *minimal* token: it carries every permission the user has.
+1. As an admin, create a **non-admin** user for MCP in FileBrowser's user management, with only the permissions it needs. In the user's global permissions, turn on **API** (and **Share** if you want the share tools) and leave **Admin** off. Without the API permission the user cannot create tokens: *API Management* is not available to them. Limit its scope to a directory you are happy to let the assistant touch, and keep that directory out of anything served on the web or synced elsewhere. The server refuses to start with an admin user's token, because an admin token can see every user's share links and all of that user's other tokens.
+2. Sign out, sign in as that user, and create a token in **Settings → API Management**. Give the token the `api` permission (`api` and `share` for the share tools). Do not create a *minimal* token: it carries every permission the user has.
 
 What the MCP server can do is limited by that user's per-source permissions (`view` / `download` / `modify` / `create` / `delete`) and by the token's permissions.
 
@@ -94,9 +94,34 @@ filebrowser-quantum-mcp runs locally over stdio. You can start it with `npx` (re
 }
 ```
 
-Pass each environment variable you use with `-e`. Do not add `-t`; a TTY breaks the stdio protocol.
+Pass each environment variable you use with `-e NAME` (the name only) and put the values in `env`. This keeps the token out of the command line, where other processes could see it. Use `-i` and do not add `-t`; a TTY breaks the stdio protocol.
 
 Always pin a version as in the examples above (`@0.1.0`, `:0.1.0`, or an image digest) instead of running the latest release automatically. The npm package ships an `npm-shrinkwrap.json` so that its dependencies are pinned too, and `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment. Packages are published with npm provenance, and images are signed with cosign.
+
+### Running from source (before a release is published)
+
+Until the npm package and the image are published, build it from this repository.
+
+**Docker** (no Node.js needed on the host):
+
+```bash
+git clone https://github.com/t2nagi/filebrowser-quantum-mcp.git
+cd filebrowser-quantum-mcp
+docker build -t filebrowser-quantum-mcp:dev .
+```
+
+Then use the Docker configuration above with the image `filebrowser-quantum-mcp:dev` instead of `ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0`. Rebuild the image after pulling new commits.
+
+**Node.js 24+**:
+
+```bash
+git clone https://github.com/t2nagi/filebrowser-quantum-mcp.git
+cd filebrowser-quantum-mcp
+npm ci --ignore-scripts
+npm run build
+```
+
+Then set `"command": "node"` and `"args": ["/absolute/path/to/filebrowser-quantum-mcp/dist/index.js"]`, with the same `env` as above. If your client cannot find `node` or `docker`, use the absolute path (`which node`, `which docker`).
 
 ### Environment variables
 
