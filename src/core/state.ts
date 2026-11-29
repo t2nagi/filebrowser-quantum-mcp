@@ -76,9 +76,19 @@ export class ServerState {
       // Keep the real cause (unauthorized, unexpected_redirect, server_error, ...): only
       // failures to reach the server become the generic network_error below.
       if (err instanceof ToolError && !isTransportFailure(err)) throw err;
+      if (!(err instanceof ToolError)) {
+        this.log.error(
+          `startup checks: unexpected error: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      // Carry the cause of the failed check (for example ENOTFOUND: the host name could not
+      // be resolved), so that the reason is visible without reading the server log.
       throw new ToolError(
         "network_error",
-        "The startup checks against FileBrowser have not passed yet, so no tool can run. Check FILEBROWSER_URL and that the server is running.",
+        "The startup checks against FileBrowser have not passed yet, so no tool can run. Check FILEBROWSER_URL, that the server is running, and that its host name resolves (see details.cause).",
+        err instanceof ToolError
+          ? { details: { checkError: err.kind, ...(err.details ?? {}) } }
+          : {},
       );
     }
   }
