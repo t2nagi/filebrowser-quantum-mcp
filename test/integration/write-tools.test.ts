@@ -156,6 +156,9 @@ describe("fb_write_file", () => {
       default: "cancel",
     });
     expect(await read(plain, p("/w/keep.txt"))).toBe("original");
+    const message = (asking.asked[before] as { message: string }).message;
+    expect(message).toContain(`scratch:"${p("/w/keep.txt")}"`);
+    expect(message).toContain("New content: 4 B");
   });
 
   it("overwrites through a temporary name when the user chooses overwrite", async () => {

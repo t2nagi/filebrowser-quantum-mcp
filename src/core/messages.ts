@@ -37,6 +37,7 @@ const T = {
     existing: "existing",
     unknownExisting: "exists but cannot be inspected",
     newItem: "new",
+    newContent: (size: string) => `New content: ${size}`,
     shrink:
       "Warning: the new content is less than half the size of the existing one; most of the existing content will be lost. (On sources that report disk usage as size, this warning may not appear.)",
     notFullyRead: "Warning: this file has not been read in full by the assistant.",
@@ -64,6 +65,7 @@ const T = {
     existing: "既存",
     unknownExisting: "存在するが中身を確かめられない",
     newItem: "新しいもの",
+    newContent: (size: string) => `新しい内容: ${size}`,
     shrink:
       "警告: 新しい内容が既存の半分未満の大きさです。既存の内容の大部分が失われます（サイズがディスク使用量のソースでは、この警告が出ないことがあります）。",
     notFullyRead: "警告: このファイルは全体が読まれていません。",

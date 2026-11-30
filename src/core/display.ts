@@ -38,6 +38,11 @@ function shorten(parts: string[][]): string {
   return `${prefix}${head.join("")}…${tail.join("")}`;
 }
 
+/** A source name escaped and quoted for display (design §5.7). */
+export function displaySource(source: string): string {
+  return `"${tokens(source).join("")}"`;
+}
+
 /** `source:"path"` with both parts escaped, quoted, and shortened when long. */
 export function displayPath(source: string, path: string): string {
   const parts = path.split("/").map(tokens);

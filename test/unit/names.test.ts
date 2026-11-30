@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSchema, judge } from "../../src/core/confirm.js";
-import { displayPath } from "../../src/core/display.js";
+import { displayPath, displaySource } from "../../src/core/display.js";
 import {
   alternativeNames,
   checkNewName,
@@ -89,6 +89,11 @@ describe("displayPath (design §5.7)", () => {
     expect(displayPath("files", "/report‮fdp.exe")).toBe('files:"/report\\u{202E}fdp.exe"');
     expect(displayPath("files", '/say "hi"→x')).toBe('files:"/say \\"hi\\"\\u{2192}x"');
     expect(displayPath("files", "/全角　空白")).toBe('files:"/全角\\u{3000}空白"');
+  });
+
+  it("escapes and quotes source names on their own", () => {
+    expect(displaySource("files")).toBe('"files"');
+    expect(displaySource('a"b\nc')).toBe('"a\\"b\\u{000A}c"');
   });
 
   it("cannot forge a new line or a fake arrow", () => {

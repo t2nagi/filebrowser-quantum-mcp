@@ -9,7 +9,7 @@ import { certainlyNotSent } from "../client/http.js";
 import type { Config } from "../config.js";
 import type { Logger } from "../log.js";
 import { askUser, type Elicitor, type Question } from "./confirm.js";
-import { displayPath, formatSize, formatTime } from "./display.js";
+import { displayPath, displaySource, formatSize, formatTime } from "./display.js";
 import { baseName, Inspector, type Probe, parentOf, sameProbe } from "./inspect.js";
 import type { WriteLock } from "./lock.js";
 import {
@@ -338,7 +338,12 @@ function buildQuestion(
     `[${verbLabel(lang, spec.verb)}] ${askChoice ? t.conflictHead(shown.length, shown.length - folders, folders) : t.externalHead}`,
   );
   const first = prepared[0]?.item;
-  lines.push(t.sources(first?.fromSource, first?.toSource ?? ""));
+  lines.push(
+    t.sources(
+      first?.fromSource === undefined ? undefined : displaySource(first.fromSource),
+      displaySource(first?.toSource ?? ""),
+    ),
+  );
   lines.push("----");
   shown.forEach((p, i) => {
     const n = `${i + 1}. `;
@@ -353,6 +358,9 @@ function buildQuestion(
       );
     } else {
       lines.push(`${n}${displayPath(p.item.toSource, p.dest)}${existingSuffix(lang, p)}`);
+      if (askChoice && p.item.newSize !== undefined) {
+        lines.push(`${pad}${texts(lang).newContent(formatSize(p.item.newSize))}`);
+      }
     }
     if (
       askChoice &&
