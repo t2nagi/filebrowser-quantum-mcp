@@ -14,7 +14,7 @@ export function startupMessages(config: Config): string[] {
   const notice =
     `filebrowser-quantum-mcp ${VERSION}: mode=${flags.writes ? "read-write" : "read-only"} ` +
     `delete=${flags.delete ? "on" : "off"} share=${flags.share ? "on" : "off"} ` +
-    `confirm=${config.confirmPolicy}. Provided "as is" without warranty; keep backups of data this server can reach.`;
+    `confirm=${config.confirmPolicy} prompts=${config.elicitation}. Provided "as is" without warranty; keep backups of data this server can reach.`;
   const warnings: string[] = [];
   if (flags.delete) {
     warnings.push("Delete tool enabled. FileBrowser has no trash: deletions cannot be undone.");
@@ -46,6 +46,7 @@ async function main(): Promise<void> {
     throw err;
   }
   const log: Logger = createLogger(config.logLevel);
+  for (const line of config.dangers) log.error(line);
   for (const line of startupMessages(config)) log.warn(line);
 
   const fatal = (err: FatalStartupError) => {

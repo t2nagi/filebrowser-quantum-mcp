@@ -165,6 +165,7 @@ Then set `"command": "node"` and `"args": ["/absolute/path/to/filebrowser-quantu
 | `FILEBROWSER_LOG_LEVEL` | | `warn` | `error`, `warn`, `info`, or `debug`. Logs go to stderr |
 | `FILEBROWSER_LANG` | | `en` | Language of confirmation prompts: `en` or `ja` |
 | `FILEBROWSER_CONFIRM_POLICY` | | `strict` | Either `strict` or `trust-client`. How operations that can lose data (overwrite, delete) or send files elsewhere are confirmed. `strict`: only after you confirm in a prompt; clients without prompt support can never overwrite or delete. `trust-client`: on clients that do not support prompts, accept the assistant's explicit request instead and rely on your client's own tool approval (**risk of data loss**). It has no effect on clients that support prompts. Share links always need a prompt either way |
+| `FILEBROWSER_ELICITATION` | | `auto` | Either `auto` or `off`. `auto`: use confirmation prompts when the client says it supports them. `off`: never use prompts, as if the client did not support them. Only for clients that claim prompt support but never show the prompt. **Read the caution below before setting `off`** |
 | `FILEBROWSER_CONFIRM_TIMEOUT_MS` | | `300000` | How long to wait for your answer to a confirmation prompt before cancelling |
 | `FILEBROWSER_MAX_SHARE_DAYS` | | `7` | Longest allowed share link expiry, in days |
 | `FILEBROWSER_ALLOWED_SOURCES` | | — | Comma-separated list of sources the server may use. Unset means every source the user can access |
@@ -174,16 +175,26 @@ Then set `"command": "node"` and `"args": ["/absolute/path/to/filebrowser-quantu
 
 Boolean values accept `true` / `false` / `1` / `0` / `yes` / `no`. An invalid value (for example `FILEBROWSER_CONFIRM_POLICY=client`) stops the server at startup; the reason is in your MCP client's server log.
 
+> [!CAUTION]
+> **`FILEBROWSER_ELICITATION=off` together with `FILEBROWSER_CONFIRM_POLICY=trust-client` removes every confirmation prompt.**
+>
+> - Overwrites, deletions, and writes to other sources or shared folders run **as soon as the assistant asks**. Deleted files cannot be recovered: FileBrowser has no trash.
+> - The only thing left between the assistant and your data is your MCP client's own tool approval. **Never set the write and delete tools to be approved automatically** ("always allow", auto-approve modes, agent hooks).
+> - A file the assistant reads can contain instructions written by someone else. With the prompts gone, read every tool approval request before you accept it.
+> - Use it only on test data or data you have backed up, and remove both settings as soon as you no longer need them.
+>
+> Prefer a client that shows the prompts (for example Claude Code in the terminal). With `off` and the default `strict`, nothing is lost: overwriting, deleting, and share links are simply refused.
+
 For a server with a self-signed certificate, add the CA with `NODE_EXTRA_CA_CERTS`. Do not disable certificate checks with `NODE_TLS_REJECT_UNAUTHORIZED=0`.
 
-At startup, the server writes one line to stderr with the enabled write features and a reminder that it comes without warranty. It also writes a warning for each risky setting in use, such as `FILEBROWSER_ALLOW_DELETE`, `FILEBROWSER_ALLOW_SHARE`, `FILEBROWSER_ALLOW_FOLDER_SHARE`, or `FILEBROWSER_CONFIRM_POLICY=trust-client`. Check your MCP client's server log after changing settings. These lines are hidden only when `FILEBROWSER_LOG_LEVEL=error`.
+At startup, the server writes one line to stderr with the enabled write features and a reminder that it comes without warranty. It also writes a warning for each risky setting in use, such as `FILEBROWSER_ALLOW_DELETE`, `FILEBROWSER_ALLOW_SHARE`, `FILEBROWSER_ALLOW_FOLDER_SHARE`, or `FILEBROWSER_CONFIRM_POLICY=trust-client`. Check your MCP client's server log after changing settings. These lines are hidden only when `FILEBROWSER_LOG_LEVEL=error`. The combination of `FILEBROWSER_ELICITATION=off` and `trust-client` is reported as an error-level line starting with `!!! DANGER`, which is never hidden.
 
 ### Troubleshooting
 
 - **The server does not start, or the client cannot connect to it.** Look at the MCP server log in your client. A message such as `FILEBROWSER_CONFIRM_POLICY must be one of strict, trust-client` names the setting to fix.
 - **"The startup checks against FileBrowser have not passed yet".** The server cannot reach FileBrowser. Check `FILEBROWSER_URL` and that FileBrowser is running. With Docker, a host name that only your local DNS knows may not resolve inside the container (`ENOTFOUND` in `details.cause`); add `"--add-host", "<host>:<ip-address>"` to `args`.
 - **"The API token belongs to an admin user".** Create a token for a non-admin user (see [Setup](#1-create-an-api-token)).
-- **Every overwrite or delete is cancelled although you saw no prompt.** Your client claims to support prompts but does not show them. See the client notes in [Limitations](#limitations).
+- **Every overwrite or delete is cancelled although you saw no prompt.** Your client claims to support prompts but does not show them. Use a client that shows them; see the client notes in [Limitations](#limitations). `FILEBROWSER_ELICITATION=off` is a last resort: read the caution under [Environment variables](#environment-variables) first.
 
 ---
 
@@ -262,7 +273,7 @@ Share links make files reachable from outside FileBrowser, so these tools are of
 ## Limitations
 
 - User, group, and access-rule management is not supported.
-- **Client support for prompts varies.** Claude Code in the terminal (CLI) shows the prompts. The Claude Code extension for VS Code was found to cancel them without showing anything, so overwriting, deleting, and creating share links all end as cancelled there; nothing is changed. Use the CLI for these operations (it also runs in VS Code's integrated terminal). `trust-client` does not help, because the extension reports that it supports prompts.
+- **Client support for prompts varies.** Claude Code in the terminal (CLI) shows the prompts. The Claude Code extension for VS Code was found to cancel them without showing anything, so overwriting, deleting, and creating share links all end as cancelled there; nothing is changed. Use the CLI for these operations (it also runs in VS Code's integrated terminal). `trust-client` alone does not help, because the extension reports that it supports prompts. Adding `FILEBROWSER_ELICITATION=off` makes the extension work without any prompt, which is **dangerous** (see the caution under [Environment variables](#environment-variables)).
 - Binary files cannot be read, uploaded, or downloaded yet.
 - Public share links (`/public/...`) cannot be used as a source.
 - File sizes are reported as the server returns them. Unless the source has `useLogicalSize: true` in the FileBrowser config, sizes are disk usage (for example, `4096` for a tiny file).

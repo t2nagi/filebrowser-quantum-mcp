@@ -138,6 +138,44 @@ describe("fb_delete", () => {
   });
 });
 
+describe("FILEBROWSER_ELICITATION=off (design §4)", () => {
+  it("strict: fb_delete is hidden and refuses, even though the client supports prompts", async () => {
+    const off = await connect({ ...base, FILEBROWSER_ELICITATION: "off" }, undefined, () => ({
+      action: "accept",
+      content: { confirm: true },
+    }));
+    try {
+      expect((await off.client.listTools()).tools.map((t) => t.name)).not.toContain("fb_delete");
+      await call(asking, "fb_write_file", { path: p("/off-strict.txt"), content: "x" });
+      const result = await call(off, "fb_delete", { items: [{ path: p("/off-strict.txt") }] });
+      expect(result.isError).toBe(true);
+      expect(off.asked).toEqual([]);
+      expect(await exists(p("/off-strict.txt"))).toBe(true);
+    } finally {
+      await off.close();
+    }
+  });
+
+  it("trust-client: deletes without a prompt (decided by policy)", async () => {
+    const off = await connect(
+      { ...base, FILEBROWSER_ELICITATION: "off", FILEBROWSER_CONFIRM_POLICY: "trust-client" },
+      undefined,
+      () => ({ action: "decline" }),
+    );
+    try {
+      await call(asking, "fb_write_file", { path: p("/off-trust.txt"), content: "x" });
+      const out = ok<{ status: string; decidedBy: string }>(
+        await call(off, "fb_delete", { items: [{ path: p("/off-trust.txt") }] }),
+      );
+      expect(out).toMatchObject({ status: "completed", decidedBy: "policy" });
+      expect(off.asked).toEqual([]);
+      expect(await exists(p("/off-trust.txt"))).toBe(false);
+    } finally {
+      await off.close();
+    }
+  });
+});
+
 describe("share tools", () => {
   it("refuses folders and archives without FILEBROWSER_ALLOW_FOLDER_SHARE", async () => {
     await call(asking, "fb_create_folder", { path: p("/s") });

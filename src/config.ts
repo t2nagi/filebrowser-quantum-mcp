@@ -8,6 +8,13 @@ export class ConfigError extends Error {
 
 export type ConfirmPolicy = "strict" | "trust-client";
 
+/**
+ * "auto": use confirmation prompts when the client declares form elicitation.
+ * "off": behave as if the client did not support them (for clients that declare
+ * elicitation but never show the prompt).
+ */
+export type ElicitationMode = "auto" | "off";
+
 export interface Config {
   /** Base URL without a trailing slash, e.g. "https://example.com/files". */
   baseUrl: string;
@@ -24,6 +31,7 @@ export interface Config {
   logLevel: LogLevel;
   lang: "en" | "ja";
   confirmPolicy: ConfirmPolicy;
+  elicitation: ElicitationMode;
   confirmTimeoutMs: number;
   maxShareDays: number;
   /** undefined = every source the user can access. */
@@ -35,6 +43,8 @@ export interface Config {
   insecureHttpHosts: string[];
   /** Warnings collected while validating (design §5.5.1); logged by the caller. */
   warnings: string[];
+  /** Settings that remove the confirmation prompts entirely; logged at error level. */
+  dangers: string[];
 }
 
 type Env = Record<string, string | undefined>;
@@ -135,6 +145,7 @@ export function loadConfig(env: Env): Config {
       ["strict", "trust-client"],
       "strict",
     ),
+    elicitation: parseEnum(env, "FILEBROWSER_ELICITATION", ["auto", "off"], "auto"),
     confirmTimeoutMs: parseIntEnv(env, "FILEBROWSER_CONFIRM_TIMEOUT_MS", 300000, 10000, 3600000),
     maxShareDays: parseIntEnv(env, "FILEBROWSER_MAX_SHARE_DAYS", 7, 1, 365),
     allowedSources,
@@ -142,11 +153,20 @@ export function loadConfig(env: Env): Config {
     allowAdminUser: parseBool(env, "FILEBROWSER_ALLOW_ADMIN_USER", false),
     insecureHttpHosts,
     warnings,
+    dangers: [],
   };
 
-  if (config.confirmPolicy === "trust-client") {
+  if (config.elicitation === "off" && config.confirmPolicy === "trust-client") {
+    config.dangers.push(
+      "!!! DANGER: FILEBROWSER_ELICITATION=off with FILEBROWSER_CONFIRM_POLICY=trust-client. This server shows NO confirmation prompts: overwrites, deletions, and writes to other sources or shared folders run as soon as the assistant asks. Only your MCP client's own tool approval stands in the way, so never let it approve these tools automatically. Remove both settings to restore the prompts. !!!",
+    );
+  } else if (config.confirmPolicy === "trust-client") {
     warnings.push(
       "FILEBROWSER_CONFIRM_POLICY=trust-client: on clients without elicitation, overwrites, deletes, and writes to other sources or shared folders run without your confirmation.",
+    );
+  } else if (config.elicitation === "off") {
+    warnings.push(
+      "FILEBROWSER_ELICITATION=off: confirmation prompts are turned off. With FILEBROWSER_CONFIRM_POLICY=strict, overwriting, deleting, writing to other sources or shared folders, and creating share links are refused.",
     );
   }
   return config;

@@ -94,6 +94,32 @@ describe("loadConfig", () => {
       NODE_TLS_REJECT_UNAUTHORIZED: "0",
     });
     expect(c.warnings).toHaveLength(2);
+    expect(c.dangers).toEqual([]);
+  });
+
+  it("parses FILEBROWSER_ELICITATION (auto by default, off, anything else refused)", () => {
+    expect(loadConfig(base).elicitation).toBe("auto");
+    expect(loadConfig({ ...base, FILEBROWSER_ELICITATION: "off" }).elicitation).toBe("off");
+    expect(() => loadConfig({ ...base, FILEBROWSER_ELICITATION: "client" })).toThrow(
+      /FILEBROWSER_ELICITATION must be one of auto, off/,
+    );
+  });
+
+  it("warns that prompts are off; strict still refuses (a warning, not a danger)", () => {
+    const c = loadConfig({ ...base, FILEBROWSER_ELICITATION: "off" });
+    expect(c.dangers).toEqual([]);
+    expect(c.warnings.some((w) => w.includes("FILEBROWSER_ELICITATION=off"))).toBe(true);
+  });
+
+  it("flags prompts off with trust-client as a danger", () => {
+    const c = loadConfig({
+      ...base,
+      FILEBROWSER_ELICITATION: "off",
+      FILEBROWSER_CONFIRM_POLICY: "trust-client",
+    });
+    expect(c.dangers).toHaveLength(1);
+    expect(c.dangers[0]).toMatch(/DANGER/);
+    expect(c.dangers[0]).toMatch(/NO confirmation prompts/);
   });
 
   it("never puts the token in error messages", () => {
