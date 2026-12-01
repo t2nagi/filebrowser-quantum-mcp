@@ -29,11 +29,11 @@ An **MCP (Model Context Protocol) server** that lets AI agents such as Claude br
 
 filebrowser-quantum-mcp follows its own [Semantic Versioning](https://semver.org/), independent of FileBrowser Quantum's version numbers. Breaking changes to tool names or arguments are signaled by the major version. While in `0.x`, minor releases may contain breaking changes.
 
-| filebrowser-quantum-mcp | FileBrowser Quantum |
-|---|---|
-| 0.1.x | v2.1.0-stable |
+| filebrowser-quantum-mcp | FileBrowser Quantum | Tested with |
+|---|---|---|
+| 0.1.x | 2.1.x | v2.1.0-stable |
 
-The supported range is also declared in `package.json` as `filebrowserCompat`.
+Only the latest stable line of FileBrowser Quantum is supported. The supported range is also declared in `package.json` as `filebrowserCompat`. The server does not check the FileBrowser version at runtime, because FileBrowser does not report it through the API.
 
 ---
 

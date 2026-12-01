@@ -1169,7 +1169,7 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
 
 ## 7. バージョン確認
 
-- `package.json` の `filebrowserCompat` に対応範囲（semver）を書く。これは利用者向けの表示で、実行時の確認には使わない。
+- `package.json` の `filebrowserCompat` に対応範囲（semver）を書く。これは利用者向けの表示で、実行時の確認には使わない。範囲の書き方、README の互換表との関係、FileBrowser が新しい版を出したときの手順は [release.md](release.md) の「0. 版の付け方」。
 - **起動時のバージョン確認はしない**。v2.1.0 にはバージョンを返す API がなく、【実機】`/health` も `{"message":"ok"}` しか返さないため。
 - 代わりに、起動後の最初のリクエストが 401 / 接続エラーになったら、`FILEBROWSER_URL` とトークンを確認するよう stderr に出す。今の実装は次のとおりで、一部だけ（§12.1）。
   - 起動時の確認で 401 → 理由を stderr に出して終了する（§3）。
