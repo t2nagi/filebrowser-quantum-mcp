@@ -1,7 +1,22 @@
 {
   "name": "@t2nagi/filebrowser-quantum-mcp",
   "version": "0.1.0-dev",
-  "description": "Unofficial MCP server for FileBrowser Quantum (read-only tools in this development build)",
+  "description": "Unofficial MCP server for FileBrowser Quantum: browse, search, and manage files safely from AI agents",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "filebrowser",
+    "filebrowser-quantum",
+    "claude"
+  ],
+  "homepage": "https://github.com/t2nagi/filebrowser-quantum-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/t2nagi/filebrowser-quantum-mcp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/t2nagi/filebrowser-quantum-mcp.git"
+  },
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
@@ -9,6 +24,7 @@
   },
   "files": [
     "dist",
+    "npm-shrinkwrap.json",
     "LICENSE",
     "NOTICE",
     "README.md",
@@ -16,6 +32,10 @@
   ],
   "engines": {
     "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "filebrowserCompat": ">=2.1.0 <2.2.0",
   "scripts": {

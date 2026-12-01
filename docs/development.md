@@ -152,7 +152,7 @@ docker compose exec -e HOST=0.0.0.0 dev env -u FILEBROWSER_ADMIN_TOKEN -u FILEBR
 }
 ```
 
-事前に `docker compose up -d` でコンテナを起動しておいてください。
+`/absolute/path/to/` は、このリポジトリを置いた場所の絶対パスに置き換えます。事前に `docker compose up -d` でコンテナを起動しておいてください。
 
 > **注意**: 実装はまだないため、この節のコマンドは未検証です。
 

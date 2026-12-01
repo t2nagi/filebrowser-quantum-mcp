@@ -1197,7 +1197,9 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
 | `FILEBROWSER_LIMITED_TOKEN` | `mcp-limited` | `fixtures`: view・download / `scratch`: view・download・modify・create（delete なし） / グローバル: `api` だけ | 権限エラーの確認（削除できない、共有できない、共有中の判定ができない） |
 | `FILEBROWSER_ADMIN_TOKEN` | admin | admin | テストの準備と後片付け、admin を拒否する動作の確認だけに使う。MCP サーバーには渡さない |
 
-### 8.2 CI（GitHub Actions。予定）
+### 8.2 CI（GitHub Actions）
+
+`.github/workflows/ci.yml` にある。今は最初の項目と配布イメージのビルドだけ。結合テストのジョブはまだない（§12.1）。
 
 - 単体テストと MCP 層のテスト、型チェック（`npm run typecheck`）、Biome（`npm run lint`）を、Node.js 24 と 26 のマトリクスで動かす。
 - 結合テストは別のジョブで、次の順に動かす（Node.js 24 だけ）。
@@ -1323,7 +1325,7 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
 
 ## 11. 配布
 
-npm と Docker イメージの公開はまだ行っていない。この節は公開するときの方針を書く。配布用の `Dockerfile` はある。
+npm と Docker イメージの公開はまだ行っていない。配布用の `Dockerfile` と、公開を行う GitHub Actions のワークフロー（`.github/workflows/release.yml`）はある。手順と初回の設定は [release.md](release.md)。
 
 ### 11.1 初期の配布方法
 
@@ -1337,22 +1339,22 @@ npm と Docker イメージの公開はまだ行っていない。この節は�
 - 配布イメージは**非 root**（`USER node`）で動かし、`ENTRYPOINT ["node", "/app/dist/index.js"]` にする。`NODE_ENV=production`。
 - Docker は `-i` が必須。`-t` は付けない（TTY が入ると JSON-RPC が壊れる）。
 - 設定は環境変数だけで渡す。イメージに秘密情報を含めない。
-- `linux/amd64` と `linux/arm64` の両方を用意する（予定）。
+- `linux/amd64` と `linux/arm64` の両方を用意する。
 
 **サプライチェーンの対策**
 
 - README の起動例は、npm も Docker も**バージョンを固定**した形で示す。`npx` に `@latest` や無指定で起動させると、npm アカウントが乗っ取られたときに、トークンを持ったまま任意のコードが実行されるため。
-- npm パッケージには `npm-shrinkwrap.json` を含め、推移的な依存も固定する（`package-lock.json` は公開パッケージに入らず、`@0.1.0` で固定しても推移的な依存はインストール時に解決されてしまうため）。Docker イメージは `npm ci` でビルドするので固定される。
+- npm パッケージには `npm-shrinkwrap.json` を含め、推移的な依存も固定する（`package-lock.json` は公開パッケージに入らず、`@0.1.0` で固定しても推移的な依存はインストール時に解決されてしまうため）。リポジトリには `package-lock.json` を置き、リリース用のワークフローが公開の直前に `npm shrinkwrap` で変換する。npm 11 は `files` を指定すると shrinkwrap を自動では含めないので、`files` に明示する【実機】。Docker イメージは `npm ci` でビルドするので固定される。
 - インストールスクリプトは動かさない（`npm ci --ignore-scripts`）。
 - GitHub Actions のアクションはコミットの SHA で固定し、ジョブごとの `permissions` を最小にする。
 - npm は **Trusted Publishing（GitHub Actions の OIDC）** と `--provenance` で公開する。npm アカウントは 2FA 必須にする。
 - Docker イメージは **cosign で署名**し、SBOM を付ける。README で digest での固定と、署名の検証方法を案内する。
 - 開発環境の Inspector は `devDependencies` に入れてバージョンを固定する（予定。§12.1）。`DANGEROUSLY_OMIT_AUTH`（Inspector の認証を無効にする設定）は使わない。
 
-### 11.2 リリースの流れ（予定）
+### 11.2 リリースの流れ
 
 1. `package.json` のバージョンを上げ、`v0.1.0` のようなタグを付けて push する。
-2. GitHub Actions がビルドとテスト（§8）を実行する。
+2. GitHub Actions がタグと `package.json` の版の一致を確かめ、ビルドとテスト（§8 のうち単体と MCP 層）を実行する。
 3. 成功したら npm（Trusted Publishing と provenance 付き）と ghcr.io（cosign の署名と SBOM 付き）に公開する。イメージのタグは `0.1.0`、`0.1`、`latest`。
 4. GitHub Release に変更点を書く。
 
@@ -1393,10 +1395,10 @@ npm と Docker イメージの公開はまだ行っていない。この節は�
 | §6.4 `fb_move` | 移動元のソースの `modify` 権限を事前に確かめる | 確かめない。サーバーが拒否する（`failed[]`）ので、何も失われない |
 | §7 | 起動後の最初の 401 / 接続エラーで、`FILEBROWSER_URL` とトークンの確認を促す文を stderr に出す | 一部だけ（§7 の一覧）。起動後の 401 では stderr に何も出さない |
 | §8 | stdout に JSON-RPC 以外が出ないことの回帰テスト | まだない |
-| §8.2 | CI（GitHub Actions）と `compose.test-rules.yaml`（除外ルール、`ignoreHidden`、2 つ目の書き込み可能なソース） | どちらもまだない |
+| §8.2 | CI（GitHub Actions）で結合テストも動かす。`compose.test-rules.yaml`（除外ルール、`ignoreHidden`、2 つ目の書き込み可能なソース） | CI（`ci.yml`）は lint・型検査・単体と MCP 層のテスト・ビルド・配布イメージのビルドだけ。結合テストは開発環境で手動。`compose.test-rules.yaml` はまだない |
 | §8.3 | 必ず入れるテストの一覧 | 一部がまだない。例: 再確認（§6.2.10）、一時名を使った置き換えの失敗系（一時名を消さない、読めない一時名）、別のソースへの move の上書き不可、スコープがルート以外のユーザーでの共有中の判定、フォルダを指すシンボリックリンクの共有の拒否、`deleteAfter: false` の送信、`trust-client` の動作、進捗通知 |
 | §2.1、§11.1 | MCP Inspector を `devDependencies` に入れて版を固定する | まだ入れていない（development.md の手順は `npx` で起動する） |
-| §11 | npm・ghcr.io への公開、shrinkwrap、署名、マルチアーキテクチャのイメージ | まだ行っていない（`Dockerfile` はある） |
+| §11 | npm・ghcr.io への公開、shrinkwrap、署名、マルチアーキテクチャのイメージ | ワークフロー（`release.yml`）は書いたが、まだ一度も動かしていない。公開もまだ |
 
 ### 12.2 要確認事項
 

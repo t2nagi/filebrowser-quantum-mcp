@@ -10,8 +10,7 @@
 
 > **ご利用は自己責任でお願いします。** このサーバーは、AI アシスタントにファイルの変更や削除をさせることができます。本ソフトウェアは「現状のまま」無保証で提供され、データの損失や損害について作者は責任を負いません。使う前にデータをバックアップし、[免責事項](#免責事項)を読んでください。
 
-> **ステータス: 設計中（未実装）**
-> このドキュメントは予定している動作を説明したもので、実装時に変わる可能性があります。
+> **ステータス: 公開前。** 17 のツールはすべて実装とテストが済んでいますが、npm と ghcr.io にはまだ公開していません。公開までは[ソースから動かして](#ソースから動かすリリースの公開前)してください。
 
 ---
 
@@ -34,7 +33,7 @@ filebrowser-quantum-mcp は FileBrowser Quantum のバージョン番号とは�
 
 | filebrowser-quantum-mcp | FileBrowser Quantum |
 |---|---|
-| 0.1.x（予定） | v2.1.0-stable |
+| 0.1.x | v2.1.0-stable |
 
 対応範囲は `package.json` の `filebrowserCompat` でも宣言します。
 
@@ -98,7 +97,13 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
 
 使う環境変数は、それぞれ `-e 名前` の形（値を書かず名前だけ）で渡し、値は `env` に書いてください。こうするとトークンがコマンドラインに出ず、ほかのプロセスから見えません。`-i` は必須です。`-t` は付けないでください（TTY が入ると stdio の通信が壊れます）。
 
-上の例のように、必ずバージョンを固定してください（`@0.1.0`、`:0.1.0`、またはイメージの digest）。最新版を自動で取得する指定は避けてください。npm パッケージには `npm-shrinkwrap.json` を含め、依存パッケージの版も固定します。`npm_config_ignore_scripts` は、トークンが環境変数にある間にインストールスクリプトを動かさないための設定です。パッケージは npm の provenance 付きで公開し、イメージは cosign で署名します。
+上の例のように、必ずバージョンを固定してください（`@0.1.0`、`:0.1.0`、またはイメージの digest）。最新版を自動で取得する指定は避けてください。リリースは GitHub Actions の[リリース用ワークフロー](.github/workflows/release.yml)だけが作って公開します。npm パッケージには `npm-shrinkwrap.json` を含めて依存パッケージの版も固定し、npm の provenance 付きで公開します。イメージは `linux/amd64` と `linux/arm64` に対応し、cosign で署名して SBOM を付けます。`npm_config_ignore_scripts` は、トークンが環境変数にある間にインストールスクリプトを動かさないための設定です。
+
+イメージがこのリポジトリのリリース用ワークフローで作られたものかは、[cosign](https://docs.sigstore.dev/) で署名を検証して確かめられます。
+
+```bash
+cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'
+```
 
 ### ソースから動かす（リリースの公開前）
 
@@ -256,6 +261,8 @@ npm run build
 実装の設計: [docs/design.md](docs/design.md)
 
 開発環境（Docker）: [docs/development.md](docs/development.md)
+
+リリースの手順: [docs/release.md](docs/release.md)
 
 ---
 

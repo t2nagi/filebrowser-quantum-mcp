@@ -40,6 +40,7 @@ claude mcp add filebrowser2 -e FILEBROWSER_URL=https://<FileBrowser のホスト
 ```
 
 - `FILEBROWSER_LANG=ja` で、確認画面の定型文が日本語になる。
+- コンテナから FileBrowser のホスト名が引けない（`ENOTFOUND`）ときは、`docker run` に `--add-host <ホスト名>:<IP アドレス>` を足す。
 - 試し終わったら、`FILEBROWSER_ALLOW_DELETE` と `FILEBROWSER_ALLOW_SHARE` を外し、必要なら `FILEBROWSER_READ_ONLY=true` に戻す。
 
 ---

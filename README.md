@@ -8,8 +8,7 @@ An **MCP (Model Context Protocol) server** that lets AI agents such as Claude br
 
 > **Use at your own risk.** This server lets an AI assistant change and delete files. It is provided "as is", without warranty, and the authors are not liable for any data loss or damage. Back up your data and read the [Disclaimer](#disclaimer) before use.
 
-> **Status: design phase (not implemented)**
-> This document describes the planned behavior. Details may change during implementation.
+> **Status: pre-release.** All 17 tools are implemented and tested, but no version has been published to npm or ghcr.io yet. Until then, [run it from source](#running-from-source-before-a-release-is-published).
 
 ---
 
@@ -32,7 +31,7 @@ filebrowser-quantum-mcp follows its own [Semantic Versioning](https://semver.org
 
 | filebrowser-quantum-mcp | FileBrowser Quantum |
 |---|---|
-| 0.1.x (planned) | v2.1.0-stable |
+| 0.1.x | v2.1.0-stable |
 
 The supported range is also declared in `package.json` as `filebrowserCompat`.
 
@@ -96,7 +95,13 @@ filebrowser-quantum-mcp runs locally over stdio. You can start it with `npx` (re
 
 Pass each environment variable you use with `-e NAME` (the name only) and put the values in `env`. This keeps the token out of the command line, where other processes could see it. Use `-i` and do not add `-t`; a TTY breaks the stdio protocol.
 
-Always pin a version as in the examples above (`@0.1.0`, `:0.1.0`, or an image digest) instead of running the latest release automatically. The npm package ships an `npm-shrinkwrap.json` so that its dependencies are pinned too, and `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment. Packages are published with npm provenance, and images are signed with cosign.
+Always pin a version as in the examples above (`@0.1.0`, `:0.1.0`, or an image digest) instead of running the latest release automatically. Releases are built and published only by the [release workflow](.github/workflows/release.yml) on GitHub Actions: the npm package includes an `npm-shrinkwrap.json` so that its dependencies are pinned too, and is published with npm provenance; the image is multi-architecture (`linux/amd64`, `linux/arm64`), signed with cosign, and carries an SBOM. `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment.
+
+To check that an image was built by this repository's release workflow, verify its signature with [cosign](https://docs.sigstore.dev/):
+
+```bash
+cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'
+```
 
 ### Running from source (before a release is published)
 
@@ -251,7 +256,7 @@ Share links make files reachable from outside FileBrowser, so these tools are of
 
 ## Development
 
-Design notes and the Docker-based development environment (in Japanese): [docs/design.md](docs/design.md), [docs/development.md](docs/development.md)
+Design notes and the Docker-based development environment (in Japanese): [docs/design.md](docs/design.md), [docs/development.md](docs/development.md). The release procedure is in [docs/release.md](docs/release.md) (in Japanese).
 
 ---
 
