@@ -27,7 +27,7 @@ An **MCP (Model Context Protocol) server** that lets AI agents such as Claude br
 
 ## Compatibility
 
-filebrowser-quantum-mcp follows its own [Semantic Versioning](https://semver.org/), independent of FileBrowser Quantum's version numbers. Breaking changes to tool names or arguments are signaled by the major version. While in `0.x`, minor releases may contain breaking changes.
+filebrowser-quantum-mcp follows its own [Semantic Versioning](https://semver.org/), independent of FileBrowser Quantum's version numbers. Breaking changes are signaled by the major version: renaming or removing tools, arguments, or output fields, changing environment variables, and changing safety-related defaults. While in `0.x`, minor releases may contain breaking changes. The full rules are in [docs/release.md](docs/release.md) (in Japanese).
 
 | filebrowser-quantum-mcp | FileBrowser Quantum | Tested with |
 |---|---|---|
@@ -95,6 +95,25 @@ filebrowser-quantum-mcp runs locally over stdio. You can start it with `npx` (re
 
 Pass each environment variable you use with `-e NAME` (the name only) and put the values in `env`. This keeps the token out of the command line, where other processes could see it. Use `-i` and do not add `-t`; a TTY breaks the stdio protocol.
 
+The examples above are read-only. To let the assistant write and delete, drop `FILEBROWSER_READ_ONLY` and turn on what you need. With Docker, every variable must appear twice: as `-e NAME` in `args` and with its value in `env`; a variable listed in only one place does not reach the server.
+
+```json
+"args": [
+  "run", "-i", "--rm",
+  "-e", "FILEBROWSER_URL",
+  "-e", "FILEBROWSER_TOKEN",
+  "-e", "FILEBROWSER_WRITABLE_SOURCES",
+  "-e", "FILEBROWSER_ALLOW_DELETE",
+  "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0"
+],
+"env": {
+  "FILEBROWSER_URL": "https://files.example.com",
+  "FILEBROWSER_TOKEN": "<your-api-token>",
+  "FILEBROWSER_WRITABLE_SOURCES": "<source-name>",
+  "FILEBROWSER_ALLOW_DELETE": "true"
+}
+```
+
 Always pin a version as in the examples above (`@0.1.0`, `:0.1.0`, or an image digest) instead of running the latest release automatically. Releases are built and published only by the [release workflow](.github/workflows/release.yml) on GitHub Actions: the npm package includes an `npm-shrinkwrap.json` so that its dependencies are pinned too, and is published with npm provenance; the image is multi-architecture (`linux/amd64`, `linux/arm64`), signed with cosign, and carries an SBOM. `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment.
 
 To check that an image was built by this repository's release workflow, verify its signature with [cosign](https://docs.sigstore.dev/):
@@ -145,7 +164,7 @@ Then set `"command": "node"` and `"args": ["/absolute/path/to/filebrowser-quantu
 | `FILEBROWSER_LONG_TIMEOUT_MS` | | `300000` | Timeout for move, copy, rename, archive, extract, and duplicate search |
 | `FILEBROWSER_LOG_LEVEL` | | `warn` | `error`, `warn`, `info`, or `debug`. Logs go to stderr |
 | `FILEBROWSER_LANG` | | `en` | Language of confirmation prompts: `en` or `ja` |
-| `FILEBROWSER_CONFIRM_POLICY` | | `strict` | How operations that can lose data (overwrite, delete) or send files elsewhere are confirmed. `strict`: only after you confirm in a prompt; clients without prompt support can never overwrite or delete. `trust-client`: on such clients, accept the assistant's explicit request instead and rely on your client's own tool approval (**risk of data loss**). Share links always need a prompt either way |
+| `FILEBROWSER_CONFIRM_POLICY` | | `strict` | Either `strict` or `trust-client`. How operations that can lose data (overwrite, delete) or send files elsewhere are confirmed. `strict`: only after you confirm in a prompt; clients without prompt support can never overwrite or delete. `trust-client`: on clients that do not support prompts, accept the assistant's explicit request instead and rely on your client's own tool approval (**risk of data loss**). It has no effect on clients that support prompts. Share links always need a prompt either way |
 | `FILEBROWSER_CONFIRM_TIMEOUT_MS` | | `300000` | How long to wait for your answer to a confirmation prompt before cancelling |
 | `FILEBROWSER_MAX_SHARE_DAYS` | | `7` | Longest allowed share link expiry, in days |
 | `FILEBROWSER_ALLOWED_SOURCES` | | — | Comma-separated list of sources the server may use. Unset means every source the user can access |
@@ -153,11 +172,18 @@ Then set `"command": "node"` and `"args": ["/absolute/path/to/filebrowser-quantu
 | `FILEBROWSER_ALLOW_ADMIN_USER` | | `false` | Start even with an admin user's token (not recommended) |
 | `FILEBROWSER_ALLOW_INSECURE_HTTP_HOSTS` | | — | Comma-separated host names that may be reached over plain `http://`. The token and file contents are sent unencrypted |
 
-Boolean values accept `true` / `false` / `1` / `0` / `yes` / `no`.
+Boolean values accept `true` / `false` / `1` / `0` / `yes` / `no`. An invalid value (for example `FILEBROWSER_CONFIRM_POLICY=client`) stops the server at startup; the reason is in your MCP client's server log.
 
 For a server with a self-signed certificate, add the CA with `NODE_EXTRA_CA_CERTS`. Do not disable certificate checks with `NODE_TLS_REJECT_UNAUTHORIZED=0`.
 
 At startup, the server writes one line to stderr with the enabled write features and a reminder that it comes without warranty. It also writes a warning for each risky setting in use, such as `FILEBROWSER_ALLOW_DELETE`, `FILEBROWSER_ALLOW_SHARE`, `FILEBROWSER_ALLOW_FOLDER_SHARE`, or `FILEBROWSER_CONFIRM_POLICY=trust-client`. Check your MCP client's server log after changing settings. These lines are hidden only when `FILEBROWSER_LOG_LEVEL=error`.
+
+### Troubleshooting
+
+- **The server does not start, or the client cannot connect to it.** Look at the MCP server log in your client. A message such as `FILEBROWSER_CONFIRM_POLICY must be one of strict, trust-client` names the setting to fix.
+- **"The startup checks against FileBrowser have not passed yet".** The server cannot reach FileBrowser. Check `FILEBROWSER_URL` and that FileBrowser is running. With Docker, a host name that only your local DNS knows may not resolve inside the container (`ENOTFOUND` in `details.cause`); add `"--add-host", "<host>:<ip-address>"` to `args`.
+- **"The API token belongs to an admin user".** Create a token for a non-admin user (see [Setup](#1-create-an-api-token)).
+- **Every overwrite or delete is cancelled although you saw no prompt.** Your client claims to support prompts but does not show them. See the client notes in [Limitations](#limitations).
 
 ---
 
@@ -176,7 +202,7 @@ New names are normalized to Unicode NFC. Existing files with other names can sti
 
 **Confirmation before data loss.** Nothing is overwritten or deleted unless you confirm it in a prompt.
 
-- When a destination already exists and your MCP client supports *elicitation*, the server asks you to choose **cancel**, **rename** (save with a new name such as `report(1).txt`), or **overwrite**. Cancel is listed first and marked as the default, so clients that preselect an option land on it. The prompt shows the size and date of both files, and warns you if the new content is much smaller or if the assistant has not read the whole file.
+- When a destination already exists and your MCP client supports *elicitation*, the server asks you to choose **cancel**, **rename** (save with a new name such as `report(1).txt`), or **overwrite**. Cancel is listed first and marked as the default, so clients that preselect an option land on it. The prompt shows the size and modified time of the existing item and of what replaces it (for new text, its size), and warns you if the new content is much smaller or if the assistant has not read the whole file.
 - If the assistant asks for `onConflict: "rename"`, the file is saved under a new name without a prompt, since nothing is lost.
 - Deleting (`fb_delete`) shows a prompt (with the default `strict` policy; see below for `trust-client`). Hidden files inside a deleted folder are removed too, and FileBrowser has no trash, so deletion cannot be undone.
 - Overwrites never leave a half-written file in place. Writing, copying, and archiving go to a temporary name next to the target (such as `report.mcp-tmp-….txt`) and replace the target only after succeeding; moving and renaming within one source replace the target in a single step. Overwriting by moving to a *different* source is not offered. If a temporary file is left behind (for example after a timeout), the result names it and tells you whether it holds the new content; do not delete it before checking.
@@ -236,6 +262,7 @@ Share links make files reachable from outside FileBrowser, so these tools are of
 ## Limitations
 
 - User, group, and access-rule management is not supported.
+- **Client support for prompts varies.** Claude Code in the terminal (CLI) shows the prompts. The Claude Code extension for VS Code was found to cancel them without showing anything, so overwriting, deleting, and creating share links all end as cancelled there; nothing is changed. Use the CLI for these operations (it also runs in VS Code's integrated terminal). `trust-client` does not help, because the extension reports that it supports prompts.
 - Binary files cannot be read, uploaded, or downloaded yet.
 - Public share links (`/public/...`) cannot be used as a source.
 - File sizes are reported as the server returns them. Unless the source has `useLogicalSize: true` in the FileBrowser config, sizes are disk usage (for example, `4096` for a tiny file).
@@ -243,7 +270,7 @@ Share links make files reachable from outside FileBrowser, so these tools are of
 - Names inside a copied folder or an extracted archive are not checked against the name rules. FileBrowser also strips trailing spaces when extracting, so two entries can collide.
 - `fb_read_file` reads UTF-8 text up to 10 MiB. Binary files and text in other encodings (such as Shift_JIS) are refused.
 - If a request times out or is interrupted, FileBrowser keeps running it on the server. Check the state before trying again.
-- Long operations and confirmation prompts send progress notifications, but some clients still give up on a tool call after their own timeout (often 60 seconds).
+- Writes (including move, copy, archive, and extract) send progress notifications while they run and while their confirmation prompt is open. Delete and share-link prompts and the duplicate search do not yet. Some clients give up on a tool call after their own timeout (often 60 seconds).
 - **What the server cannot prevent:**
   - The assistant can read a file and write its content somewhere else, or send it out with another tool in your MCP client. Narrow what it can reach with the user's scope, `FILEBROWSER_WRITABLE_SOURCES`, and your client's settings.
   - New files are created without a prompt. Do not give the MCP user a scope that is served on the web or synced to other machines.
