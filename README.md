@@ -8,7 +8,7 @@ An **MCP (Model Context Protocol) server** that lets AI agents such as Claude br
 
 > **Use at your own risk.** This server lets an AI assistant change and delete files. It is provided "as is", without warranty, and the authors are not liable for any data loss or damage. Back up your data and read the [Disclaimer](#disclaimer) before use.
 
-> **Status: pre-release.** All 17 tools are implemented and tested, but no version has been published to npm or ghcr.io yet. Until then, [run it from source](#running-from-source-before-a-release-is-published).
+> **Status: release candidate.** `0.1.0-rc.1` is published for testing (npm dist-tag `next`, image tag `0.1.0-rc.1`). The examples below use `0.1.0`, which is not released yet: until then, use `0.1.0-rc.1` in their place (`@0.1.0-rc.1`, `:0.1.0-rc.1`) or [run it from source](#running-from-source-before-a-release-is-published).
 
 ---
 
