@@ -1371,7 +1371,7 @@ npm と Docker イメージの公開はまだ行っていない。配布用の `
 - インストールスクリプトは動かさない（`npm ci --ignore-scripts`）。
 - GitHub Actions のアクションはコミットの SHA で固定し、ジョブごとの `permissions` を最小にする。
 - npm は **Trusted Publishing（GitHub Actions の OIDC）** と `--provenance` で公開する。npm アカウントは 2FA 必須にする。
-  - Trusted Publishing の設定では、`npm publish` での直接の公開を許可する（既定は `npm stage publish` だけ）。provenance は public のリポジトリからしか付けられない。手順は [release.md](release.md) の 1 章。
+  - npm は **staged publishing** で公開する。ワークフローは `npm stage publish` で候補を置くだけで、管理者が npmjs.com で中身を確かめ、2 要素認証で承認したときに公開される。Trusted Publishing の設定では `npm publish` を許可しない（npm の推奨）。provenance は public のリポジトリからしか付けられない。手順は [release.md](release.md)。
 - 脆弱性の報告は、GitHub の非公開の報告（Private vulnerability reporting）で受ける（[SECURITY.md](../SECURITY.md)）。
 - Docker イメージは **cosign で署名**し、SBOM を付ける。README で digest での固定と、署名の検証方法を案内する。
 - 開発環境の Inspector は `devDependencies` に入れてバージョンを固定する（予定。§12.1）。`DANGEROUSLY_OMIT_AUTH`（Inspector の認証を無効にする設定）は使わない。
@@ -1380,8 +1380,9 @@ npm と Docker イメージの公開はまだ行っていない。配布用の `
 
 1. `package.json` のバージョンを上げ、`v0.1.0` のようなタグを付けて push する。
 2. GitHub Actions がタグと `package.json` の版の一致を確かめ、ビルドとテスト（§8 のうち単体と MCP 層）を実行する。
-3. 成功したら npm（Trusted Publishing と provenance 付き）と ghcr.io（cosign の署名と SBOM 付き）に公開する。イメージのタグは `0.1.0`、`0.1`、`latest`。
-4. GitHub Release に変更点を書く。
+3. 成功したら、npm に公開の候補を置き（staged publishing。Trusted Publishing と provenance 付き）、ghcr.io に公開する（cosign の署名と SBOM 付き）。イメージのタグは `0.1.0`、`0.1`、`latest`。
+4. GitHub Release を下書きで作る。
+5. 管理者が npmjs.com で候補を確かめ、2 要素認証で承認する。そのあと、GitHub Release の変更点を整えて公開する。
 
 公式の MCP Registry への登録は、npm で公開したあとに `server.json` を用意して行う。
 

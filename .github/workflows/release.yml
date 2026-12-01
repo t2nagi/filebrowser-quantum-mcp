@@ -1,4 +1,6 @@
-# Publishes a release when a version tag (v0.1.0, v0.2.0-rc.1, ...) is pushed (design §11.2).
+# Runs when a version tag (v0.1.0, v0.2.0-rc.1, ...) is pushed (design §11.2): stages the npm
+# package (a maintainer approves it with 2FA on npmjs.com), pushes and signs the image, and
+# drafts the GitHub Release (published by hand after the npm approval).
 # Procedure and one-time setup: docs/release.md.
 name: Release
 
@@ -71,16 +73,17 @@ jobs:
           npm shrinkwrap
           node .github/scripts/prod-shrinkwrap.mjs
           npm pack --dry-run 2>&1 | grep -q 'npm-shrinkwrap.json' || { echo "shrinkwrap missing from the package"; exit 1; }
-      - name: Publish
+      - name: Stage the package (published only after a maintainer approves it with 2FA)
+        # Staged publishing through Trusted Publishing (OIDC): no token is stored here, and
+        # the trusted publisher allows only `npm stage publish`, not `npm publish`.
+        # Approve the staged version on npmjs.com (Staged Packages) after checking it
+        # (docs/release.md 2).
         env:
-          # Empty when Trusted Publishing is set up; then npm uses the OIDC token.
-          # The trusted publisher must allow direct `npm publish` ("Allowed actions");
-          # by default it allows only `npm stage publish` (docs/release.md 1.2).
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PRERELEASE: ${{ needs.test.outputs.prerelease }}
         run: |
+          npm stage --help >/dev/null 2>&1 || { echo "This npm ($(npm -v)) has no 'npm stage'."; exit 1; }
           if [ "$PRERELEASE" = "true" ]; then tag=next; else tag=latest; fi
-          npm publish --provenance --access public --tag "$tag" --ignore-scripts
+          npm stage publish --provenance --access public --tag "$tag" --ignore-scripts
 
   image:
     needs: test
@@ -131,12 +134,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Create the GitHub Release
+      - name: Draft the GitHub Release (publish it after approving the npm package)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.test.outputs.prerelease }}
         run: |
-          flags=(--generate-notes --verify-tag)
+          flags=(--generate-notes --verify-tag --draft)
           if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${flags[@]}"

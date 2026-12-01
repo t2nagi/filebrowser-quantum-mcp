@@ -116,7 +116,7 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
 }
 ```
 
-上の例のように、必ずバージョンを固定してください（`@0.1.0`、`:0.1.0`、またはイメージの digest）。最新版を自動で取得する指定は避けてください。リリースは GitHub Actions の[リリース用ワークフロー](.github/workflows/release.yml)だけが作って公開します。npm パッケージには `npm-shrinkwrap.json` を含めて依存パッケージの版も固定し、npm の provenance 付きで公開します。イメージは `linux/amd64` と `linux/arm64` に対応し、cosign で署名して SBOM を付けます。`npm_config_ignore_scripts` は、トークンが環境変数にある間にインストールスクリプトを動かさないための設定です。
+上の例のように、必ずバージョンを固定してください（`@0.1.0`、`:0.1.0`、またはイメージの digest）。最新版を自動で取得する指定は避けてください。リリースは GitHub Actions の[リリース用ワークフロー](.github/workflows/release.yml)だけが作ります。npm の各版は、管理者が中身を確かめて 2 要素認証で承認したときに初めて公開されます（npm の staged publishing）。npm パッケージには `npm-shrinkwrap.json` を含めて依存パッケージの版も固定し、npm の provenance 付きで公開します。イメージは `linux/amd64` と `linux/arm64` に対応し、cosign で署名して SBOM を付けます。`npm_config_ignore_scripts` は、トークンが環境変数にある間にインストールスクリプトを動かさないための設定です。
 
 イメージがこのリポジトリのリリース用ワークフローで作られたものかは、[cosign](https://docs.sigstore.dev/) のバージョン 3 以降で署名を検証して確かめられます（イメージは新しい形式で署名しているため、バージョン 2 では「no signatures found」になります）。
 

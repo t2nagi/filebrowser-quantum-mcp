@@ -1,13 +1,13 @@
 # リリースの手順
 
-npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/workflows/release.yml) だけが行う（設計書 §11）。手元から `npm publish` や `docker push` はしない。
+npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/workflows/release.yml) だけが行う（設計書 §11）。手元から `npm publish` や `docker push` はしない。npm は **staged publishing** を使う。ワークフローは公開の候補を置くだけで、管理者が npmjs.com で中身を確かめ、2 要素認証で承認したときに初めて公開される。
 
 ワークフローは `v0.1.0` のようなタグの push で動き、次を順に行う。
 
 1. タグと `package.json` の `version` が一致するかを確かめ、lint・型検査・単体テスト・ビルドを実行する。
-2. npm: `npm shrinkwrap` で依存を固定し、`.github/scripts/prod-shrinkwrap.mjs` で開発用の依存を取り除いてから、provenance 付きで公開する（開発用の依存が残ると、利用者のところに Biome・Vitest などまで入る）。版に `-`（`0.2.0-rc.1` など）があれば dist-tag は `next`、なければ `latest`。
+2. npm: `npm shrinkwrap` で依存を固定し、`.github/scripts/prod-shrinkwrap.mjs` で開発用の依存を取り除いてから、`npm stage publish` で provenance 付きの**公開の候補**を置く（開発用の依存が残ると、利用者のところに Biome・Vitest などまで入る）。認証は Trusted Publishing（OIDC）で、トークンは使わない。版に `-`（`0.2.0-rc.1` など）があれば dist-tag は `next`、なければ `latest`（dist-tag は候補を置くときに決まり、あとから変えられない）。
 3. ghcr.io: `linux/amd64` と `linux/arm64` のイメージを SBOM と provenance 付きで push し、digest に cosign（キーレス）で署名する。タグは `0.1.0`・`0.1`・`latest`（プレリリースは自身の版のタグだけ）。
-4. GitHub Release を作る（変更点は自動生成。あとで手で整える）。
+4. GitHub Release を**下書き**で作る（変更点は自動生成）。npm の承認のあとに、手で整えて公開する。
 
 ---
 
@@ -91,15 +91,15 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
    - 【実機】初回の公開では、プレリリースでも npm が dist-tag の `latest` を自動で付ける。正式版を出すまで、版を指定しない `npx` ではプレリリースが入る。
 5. 次のリリースの直前に、npmjs.com のパッケージの Settings → **Trusted Publisher** で GitHub Actions を追加する。
    - Organization or user: `t2nagi`、Repository: `filebrowser-quantum-mcp`、Workflow filename: `release.yml`、Environment: `release`
-   - **Allowed actions で、`npm publish` での直接の公開を許可する。** 既定で許されるのは `npm stage publish`（段階的な公開）だけで、`release.yml` は `npm publish` を使うため、許可しないと公開に失敗する。
+   - **Allowed actions の「allow npm publish」にはチェックを付けない。** `npm stage publish`（[staged publishing](https://docs.npmjs.com/staged-publishing)）だけを許す。`release.yml` は `npm stage publish` を使う。npm のドキュメント（`npm help stage`）も、Trusted Publishing では `npm publish` を許可しないよう勧めている。
    - 設定は、作ってから **2 日以内**にその設定での公開を 1 回成功させないと無効になる（[npm のドキュメント](https://docs.npmjs.com/trusted-publishers/)）。無効になったら、消して作り直す。
-   - 設定での公開が成功したら、**Publishing access** を「Require two-factor authentication and disallow tokens」にする。
-   - 以後は `NPM_TOKEN` なしで公開される（OIDC）。
-6. （検討）[staged publishing](https://docs.npmjs.com/staged-publishing) に切り替えると、CI は `npm stage publish` で公開の候補を置くだけになり、npmjs.com で 2 要素認証で承認したときに初めて公開される。人の確認が挟まるので、このプロジェクトの方針に合う。切り替えるには `release.yml` の変更が必要で、必要な npm CLI の版などを確かめてから行う（未検証）。
+   - GitHub の environment `release` から secret `NPM_TOKEN` を消す。
+   - 設定での公開（承認まで）が成功したら、**Publishing access** を「Require two-factor authentication and disallow tokens」にする。
+6. `npm stage` は npm 11.21 で使えることを確かめた。`release.yml` は、`npm stage` がない古い npm では公開の手前で止まる。
 
 ### 1.3 ghcr.io
 
-初回の push のあと、GitHub の Packages → `filebrowser-quantum-mcp` → Package settings で、公開範囲を **Public** にする（既定は private）。
+初回の push のあと、GitHub の Packages → `filebrowser-quantum-mcp` → Package settings で、公開範囲が **Public** になっているか確かめる（【実機】public のリポジトリから push した `0.1.0-rc.1` は、最初からログインなしで取得できた）。
 
 ---
 
@@ -123,14 +123,17 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
    git push origin main v0.1.0
    ```
 
-5. Actions の Release が通ったら、次を確かめる。
+5. Actions の Release が通ったら、**npm の公開の候補を確かめて承認する**。
+   - npmjs.com にログインし、アカウントの **Staged Packages** のタブで、候補の版、dist-tag、SHASUM を確かめる。必要なら中身をダウンロードして確かめる（`npm stage list`、`npm stage view <stage-id>`、`npm stage download <stage-id>` でもできる）。
+   - 問題がなければ **Approve** を押し、2 要素認証で承認する（`npm stage approve <stage-id>` でもよい）。ここで初めて npm に公開される。問題があれば **Reject** する（同じ版は、拒否するまで置き直せない）。
+6. 公開されたら、次を確かめる。
    - `npm view @t2nagi/filebrowser-quantum-mcp@0.1.0` で公開されている。npmjs.com のページに provenance の表示があり、README の表示とリンクが崩れていない。
    - **npm からインストールしたときの大きさ**: まっさらな環境で `npm install --ignore-scripts @t2nagi/filebrowser-quantum-mcp@0.1.0` を実行し、数十 MB に収まり、`typescript`・`vitest`・`@biomejs/biome` が入っていないこと（手元のファイルからのインストールでは確かめられない）。
    - `npm audit signatures` で、署名と provenance を検証できる。
    - README の `cosign verify` のコマンドが通る。
    - `npx -y @t2nagi/filebrowser-quantum-mcp@0.1.0` と `docker run -i --rm ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0` が、設定なしで「`FILEBROWSER_URL is required`」と出して終わる。
-6. GitHub Release の変更点を整える。
-7. 次の開発用に `version` を `0.1.1-dev` などに上げてコミットする。
+7. 下書きの GitHub Release の変更点を整えて、公開する。
+8. 次の開発用に `version` を `0.1.1-dev` などに上げてコミットする。
 
 ## 3. 失敗したとき
 

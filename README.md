@@ -114,7 +114,7 @@ The examples above are read-only. To let the assistant write and delete, drop `F
 }
 ```
 
-Always pin a version as in the examples above (`@0.1.0`, `:0.1.0`, or an image digest) instead of running the latest release automatically. Releases are built and published only by the [release workflow](.github/workflows/release.yml) on GitHub Actions: the npm package includes an `npm-shrinkwrap.json` so that its dependencies are pinned too, and is published with npm provenance; the image is multi-architecture (`linux/amd64`, `linux/arm64`), signed with cosign, and carries an SBOM. `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment.
+Always pin a version as in the examples above (`@0.1.0`, `:0.1.0`, or an image digest) instead of running the latest release automatically. Releases are built only by the [release workflow](.github/workflows/release.yml) on GitHub Actions, and each npm version goes live only after the maintainer reviews it and approves it with two-factor authentication (npm staged publishing): the npm package includes an `npm-shrinkwrap.json` so that its dependencies are pinned too, and is published with npm provenance; the image is multi-architecture (`linux/amd64`, `linux/arm64`), signed with cosign, and carries an SBOM. `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment.
 
 To check that an image was built by this repository's release workflow, verify its signature with [cosign](https://docs.sigstore.dev/) version 3 or later (version 2 reports "no signatures found", because the images use the newer signature format):
 
