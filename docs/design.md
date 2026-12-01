@@ -1370,6 +1370,8 @@ npm と Docker イメージの公開はまだ行っていない。配布用の `
 - インストールスクリプトは動かさない（`npm ci --ignore-scripts`）。
 - GitHub Actions のアクションはコミットの SHA で固定し、ジョブごとの `permissions` を最小にする。
 - npm は **Trusted Publishing（GitHub Actions の OIDC）** と `--provenance` で公開する。npm アカウントは 2FA 必須にする。
+  - Trusted Publishing の設定では、`npm publish` での直接の公開を許可する（既定は `npm stage publish` だけ）。provenance は public のリポジトリからしか付けられない。手順は [release.md](release.md) の 1 章。
+- 脆弱性の報告は、GitHub の非公開の報告（Private vulnerability reporting）で受ける（[SECURITY.md](../SECURITY.md)）。
 - Docker イメージは **cosign で署名**し、SBOM を付ける。README で digest での固定と、署名の検証方法を案内する。
 - 開発環境の Inspector は `devDependencies` に入れてバージョンを固定する（予定。§12.1）。`DANGEROUSLY_OMIT_AUTH`（Inspector の認証を無効にする設定）は使わない。
 

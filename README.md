@@ -298,6 +298,12 @@ Design notes and the Docker-based development environment (in Japanese): [docs/d
 
 ---
 
+## Security
+
+To report a vulnerability, follow [SECURITY.md](SECURITY.md). Please do not open a public issue for it.
+
+---
+
 ## Disclaimer
 
 This software is provided "as is", without warranty of any kind. See sections 7 and 8 of the [Apache License, Version 2.0](LICENSE) for the full terms.

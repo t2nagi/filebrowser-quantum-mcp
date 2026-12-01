@@ -9,7 +9,8 @@ the FileBrowser Quantum project.
 
 --------------------------------------------------------------------------
 
-This product includes third-party material:
+The source repository of this product includes third-party material.
+It is not included in the npm package or the Docker image.
 
 docs/api/swagger-v2.1.0-stable.json
   The Swagger (OpenAPI 2.0) specification of the FileBrowser Quantum

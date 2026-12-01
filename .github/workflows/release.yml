@@ -71,6 +71,8 @@ jobs:
       - name: Publish
         env:
           # Empty when Trusted Publishing is set up; then npm uses the OIDC token.
+          # The trusted publisher must allow direct `npm publish` ("Allowed actions");
+          # by default it allows only `npm stage publish` (docs/release.md 1.2).
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PRERELEASE: ${{ needs.test.outputs.prerelease }}
         run: |
