@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { FileBrowserClient } from "../client/api.js";
 import { ToolError } from "../client/errors.js";
 import type { Config } from "../config.js";
+import type { Approvals } from "../core/approvals.js";
 import type { Elicitor } from "../core/confirm.js";
 import type { WriteLock } from "../core/lock.js";
 import { MAX_PATH_BYTES } from "../core/paths.js";
@@ -33,6 +34,7 @@ export interface ToolContext {
   recovery: RecoveryLog;
   elicitor: Elicitor;
   shareIds: ShareIds;
+  approvals: Approvals;
 }
 
 export interface ToolOutput<O> {

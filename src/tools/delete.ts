@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { kindFromItemMessage, sanitizeServerMessage, ToolError } from "../client/errors.js";
+import { approvalCodeArg, requireApproval } from "../core/approvals.js";
 import { askUser } from "../core/confirm.js";
 import { displayPath, formatSize, formatTime } from "../core/display.js";
 import { Inspector, type Probe, sameProbe } from "../core/inspect.js";
@@ -15,6 +16,7 @@ import { defineTool, pathArg, type Registrar, sourceArg } from "./common.js";
 import { callInfo, commonOutput, flowDeps } from "./write-common.js";
 
 const inputSchema = z.strictObject({
+  approvalCode: approvalCodeArg,
   items: z
     .array(
       z.strictObject({
@@ -169,6 +171,23 @@ export const registerDelete: Registrar = (server, ctx) =>
             { details: { reason: ["delete"], alternatives: [] } },
           );
         } else {
+          // trust-client without a prompt: two steps, bound to these items (design §6.2.7).
+          const plan = targets.map((x) => ({
+            action: "delete",
+            source: x.source,
+            path: x.path,
+            type: x.probe.type,
+            size: x.probe.size,
+            modified: x.probe.modified,
+            ...(x.probe.type === "directory" ? { childCount: x.probe.childCount ?? 0 } : {}),
+          }));
+          requireApproval(
+            ctx.approvals,
+            "fb_delete",
+            { code: args.approvalCode, args },
+            plan,
+            plan,
+          );
           decidedBy = "policy";
         }
 

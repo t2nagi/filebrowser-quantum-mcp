@@ -158,11 +158,11 @@ export function loadConfig(env: Env): Config {
 
   if (config.elicitation === "off" && config.confirmPolicy === "trust-client") {
     config.dangers.push(
-      "!!! DANGER: FILEBROWSER_ELICITATION=off with FILEBROWSER_CONFIRM_POLICY=trust-client. This server shows NO confirmation prompts: overwrites, deletions, and writes to other sources or shared folders run as soon as the assistant asks. Only your MCP client's own tool approval stands in the way, so never let it approve these tools automatically. Remove both settings to restore the prompts. !!!",
+      "!!! DANGER: FILEBROWSER_ELICITATION=off with FILEBROWSER_CONFIRM_POLICY=trust-client. This server shows NO confirmation prompts. Overwrites, deletions, and writes to other sources or shared folders need a second call with a one-time approvalCode; the assistant is told to send it only after you approve in the chat, but the server cannot verify that you did. Your MCP client's own tool approval is the only real check, so never let it approve these tools automatically. Remove both settings to restore the prompts. !!!",
     );
   } else if (config.confirmPolicy === "trust-client") {
     warnings.push(
-      "FILEBROWSER_CONFIRM_POLICY=trust-client: on clients without elicitation, overwrites, deletes, and writes to other sources or shared folders run without your confirmation.",
+      "FILEBROWSER_CONFIRM_POLICY=trust-client: on clients without elicitation, overwrites, deletes, and writes to other sources or shared folders run without a confirmation prompt (after a two-step approvalCode that the server cannot verify came from you).",
     );
   } else if (config.elicitation === "off") {
     warnings.push(

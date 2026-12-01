@@ -164,7 +164,7 @@ Then set `"command": "node"` and `"args": ["/absolute/path/to/filebrowser-quantu
 | `FILEBROWSER_LONG_TIMEOUT_MS` | | `300000` | Timeout for move, copy, rename, archive, extract, and duplicate search |
 | `FILEBROWSER_LOG_LEVEL` | | `warn` | `error`, `warn`, `info`, or `debug`. Logs go to stderr |
 | `FILEBROWSER_LANG` | | `en` | Language of confirmation prompts: `en` or `ja` |
-| `FILEBROWSER_CONFIRM_POLICY` | | `strict` | Either `strict` or `trust-client`. How operations that can lose data (overwrite, delete) or send files elsewhere are confirmed. `strict`: only after you confirm in a prompt; clients without prompt support can never overwrite or delete. `trust-client`: on clients that do not support prompts, accept the assistant's explicit request instead and rely on your client's own tool approval (**risk of data loss**). It has no effect on clients that support prompts. Share links always need a prompt either way |
+| `FILEBROWSER_CONFIRM_POLICY` | | `strict` | Either `strict` or `trust-client`. How operations that can lose data (overwrite, delete) or send files elsewhere are confirmed. `strict`: only after you confirm in a prompt; clients without prompt support can never overwrite or delete. `trust-client`: on clients that do not support prompts, run after a two-step approval instead (see below) and rely on your client's own tool approval (**risk of data loss**). It has no effect on clients that support prompts. Share links always need a prompt either way |
 | `FILEBROWSER_ELICITATION` | | `auto` | Either `auto` or `off`. `auto`: use confirmation prompts when the client says it supports them. `off`: never use prompts, as if the client did not support them. Only for clients that claim prompt support but never show the prompt. **Read the caution below before setting `off`** |
 | `FILEBROWSER_CONFIRM_TIMEOUT_MS` | | `300000` | How long to wait for your answer to a confirmation prompt before cancelling |
 | `FILEBROWSER_MAX_SHARE_DAYS` | | `7` | Longest allowed share link expiry, in days |
@@ -178,7 +178,7 @@ Boolean values accept `true` / `false` / `1` / `0` / `yes` / `no`. An invalid va
 > [!CAUTION]
 > **`FILEBROWSER_ELICITATION=off` together with `FILEBROWSER_CONFIRM_POLICY=trust-client` removes every confirmation prompt.**
 >
-> - Overwrites, deletions, and writes to other sources or shared folders run **as soon as the assistant asks**. Deleted files cannot be recovered: FileBrowser has no trash.
+> - Overwrites, deletions, and writes to other sources or shared folders use a **two-step approval** instead: the first call changes nothing and returns the list of changes with a one-time `approvalCode`; only a second call with that code runs. The assistant is told to show you the list and wait for your "yes" in the chat, but **the server cannot check that you approved**: in testing, an assistant deleted without asking. Deleted files cannot be recovered: FileBrowser has no trash.
 > - The only thing left between the assistant and your data is your MCP client's own tool approval. **Never set the write and delete tools to be approved automatically** ("always allow", auto-approve modes, agent hooks).
 > - A file the assistant reads can contain instructions written by someone else. With the prompts gone, read every tool approval request before you accept it.
 > - Use it only on test data or data you have backed up, and remove both settings as soon as you no longer need them.
@@ -220,7 +220,7 @@ New names are normalized to Unicode NFC. Existing files with other names can sti
 - Closing the prompt, declining, or not answering in time cancels the whole operation. If the assistant's request is interrupted while the prompt is open, nothing is done even if you confirm later.
 - Overwriting a folder, replacing a file with a folder (or the reverse), extracting into an existing folder, and overwriting by a move to another source are never offered; only saving under a new name or cancelling is. FileBrowser merges a copied folder into an existing one and silently replaces same-named files inside it, including hidden ones.
 - Archiving and extracting never delete the originals. To remove them, check the result first, then use `fb_delete`.
-- If your client does not support elicitation, overwriting and deleting are refused by default (`FILEBROWSER_CONFIRM_POLICY=strict`), even if the assistant asks for them. You can still save under a new name. With this combination you cannot edit an existing file in place, and `fb_delete` is hidden. With `trust-client`, the assistant's explicit request is accepted without a prompt instead.
+- If your client does not support elicitation, overwriting and deleting are refused by default (`FILEBROWSER_CONFIRM_POLICY=strict`), even if the assistant asks for them. You can still save under a new name. With this combination you cannot edit an existing file in place, and `fb_delete` is hidden. With `trust-client`, they run after a two-step approval instead: the first call returns the list of changes and a one-time `approvalCode` (valid for `FILEBROWSER_CONFIRM_TIMEOUT_MS`, bound to the same arguments and an unchanged state), and only a second call with that code runs. The assistant should ask you in between, but the server cannot verify that it did.
 
 **Confirmation before files leave.**
 

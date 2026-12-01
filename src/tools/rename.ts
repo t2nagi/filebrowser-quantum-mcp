@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { kindFromItemMessage, sanitizeServerMessage, ToolError } from "../client/errors.js";
+import { approvalCodeArg } from "../core/approvals.js";
 import { baseName, parentOf } from "../core/inspect.js";
 import { checkNewName, foldName, invalidName } from "../core/names.js";
 import { joinPath, normalizePath } from "../core/paths.js";
@@ -18,6 +19,7 @@ import {
 } from "./write-common.js";
 
 const inputSchema = z.strictObject({
+  approvalCode: approvalCodeArg,
   source: sourceArg,
   path: pathArg("File or folder to rename, starting with /."),
   newName: z
@@ -76,6 +78,7 @@ export const registerRename: Registrar = (server, ctx) =>
       const outcome = await runWriteFlow(
         flowDeps(ctx, facts),
         {
+          approval: { code: args.approvalCode, args },
           tool: "fb_rename",
           verb: "rename",
           items: [

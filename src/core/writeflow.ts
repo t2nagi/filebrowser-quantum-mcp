@@ -8,6 +8,7 @@ import { ToolError } from "../client/errors.js";
 import { certainlyNotSent } from "../client/http.js";
 import type { Config } from "../config.js";
 import type { Logger } from "../log.js";
+import { type ApprovalInput, type Approvals, requireApproval } from "./approvals.js";
 import { askUser, type Elicitor, type Question } from "./confirm.js";
 import { displayPath, displaySource, formatSize, formatTime } from "./display.js";
 import { baseName, Inspector, type Probe, parentOf, sameProbe } from "./inspect.js";
@@ -135,6 +136,8 @@ export interface FlowSpec<R> {
   itemWarnings?: (p: Prepared) => string[];
   /** Shown when overwriting may leave a temporary file behind. */
   tempMayRemain?: boolean;
+  /** This call's approvalCode and arguments, for the two-step approval (design §6.2.7). */
+  approval: ApprovalInput;
   execute: (finals: Final[], run: RunCtx) => Promise<R>;
 }
 
@@ -146,6 +149,7 @@ export interface FlowDeps {
   recovery: RecoveryLog;
   elicitor: Elicitor;
   log: Logger;
+  approvals: Approvals;
 }
 
 export interface CallInfo {
@@ -525,6 +529,26 @@ export async function runWriteFlow<R>(
       }
       if (conflicts.length > 0 && resolution === undefined) resolution = "rename";
       decidedBy = external ? "policy" : conflicts.length > 0 ? "argument" : null;
+      if (!strict && (resolution === "overwrite" || external)) {
+        // trust-client without a prompt: two steps, bound to this state (design §6.2.7).
+        decidedBy = "policy";
+        const overwritten = new Set(resolution === "overwrite" ? conflicts : []);
+        const plan = prepared
+          .filter((p) => external || overwritten.has(p))
+          .map((p) => ({
+            action: overwritten.has(p) ? "overwrite" : "write",
+            ...(p.item.from !== undefined
+              ? { fromSource: p.item.fromSource ?? p.item.toSource, from: p.item.from }
+              : {}),
+            toSource: p.item.toSource,
+            to: p.dest,
+            existing: existingInfo(p),
+            ...(spec.crossSource ? { crossSource: true } : {}),
+            ...(p.shared ? { sharedDestination: true } : {}),
+          }));
+        const state = prepared.map((p) => [p.item.toSource, p.dest, p.shared, existingInfo(p)]);
+        requireApproval(deps.approvals, spec.tool, spec.approval, state, plan);
+      }
     }
 
     // Step 6: recheck and execute inside the lock.

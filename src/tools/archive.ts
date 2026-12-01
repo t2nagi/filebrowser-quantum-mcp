@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ToolError } from "../client/errors.js";
+import { approvalCodeArg } from "../core/approvals.js";
 import { Inspector } from "../core/inspect.js";
 import { foldName } from "../core/names.js";
 import { normalizePath } from "../core/paths.js";
@@ -19,6 +20,7 @@ import {
 } from "./write-common.js";
 
 const inputSchema = z.strictObject({
+  approvalCode: approvalCodeArg,
   source: sourceArg,
   paths: z.array(pathArg("File or folder to include, starting with /.")).min(1).max(100),
   toSource: z
@@ -122,6 +124,7 @@ export const registerArchive: Registrar = (server, ctx) =>
       const outcome = await runWriteFlow(
         flowDeps(ctx, facts),
         {
+          approval: { code: args.approvalCode, args },
           tool: "fb_archive",
           verb: "archive",
           items: [

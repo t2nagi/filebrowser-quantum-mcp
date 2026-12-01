@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ToolError } from "../client/errors.js";
+import { approvalCodeArg } from "../core/approvals.js";
 import { Inspector } from "../core/inspect.js";
 import { normalizePath } from "../core/paths.js";
 import { resolveSource } from "../core/sources.js";
@@ -15,6 +16,7 @@ import {
 } from "./write-common.js";
 
 const inputSchema = z.strictObject({
+  approvalCode: approvalCodeArg,
   source: sourceArg,
   path: pathArg("Folder to create, starting with /. Missing parent folders are created too."),
 });
@@ -54,6 +56,7 @@ export const registerCreateFolder: Registrar = (server, ctx) =>
       const outcome = await runWriteFlow(
         flowDeps(ctx, facts),
         {
+          approval: { code: args.approvalCode, args },
           tool: "fb_create_folder",
           verb: "create_folder",
           items: [{ toSource: source, to: path, newType: "directory" }],

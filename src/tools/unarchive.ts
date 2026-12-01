@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ToolError } from "../client/errors.js";
+import { approvalCodeArg } from "../core/approvals.js";
 import { Inspector } from "../core/inspect.js";
 import { normalizePath } from "../core/paths.js";
 import { resolveSource } from "../core/sources.js";
@@ -17,6 +18,7 @@ import {
 } from "./write-common.js";
 
 const inputSchema = z.strictObject({
+  approvalCode: approvalCodeArg,
   source: sourceArg,
   path: pathArg("Archive to extract (.zip, .tar.gz, .tgz), starting with /."),
   toSource: z
@@ -81,6 +83,7 @@ export const registerUnarchive: Registrar = (server, ctx) =>
       const outcome = await runWriteFlow(
         flowDeps(ctx, facts),
         {
+          approval: { code: args.approvalCode, args },
           tool: "fb_unarchive",
           verb: "unarchive",
           items: [

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ToolError } from "../client/errors.js";
+import { approvalCodeArg } from "../core/approvals.js";
 import { Inspector } from "../core/inspect.js";
 import { texts } from "../core/messages.js";
 import { normalizePath } from "../core/paths.js";
@@ -19,6 +20,7 @@ import {
 } from "./write-common.js";
 
 const inputSchema = z.strictObject({
+  approvalCode: approvalCodeArg,
   source: sourceArg,
   path: pathArg("File to write, starting with /. Missing parent folders are created."),
   content: z.string().describe("Text to write (saved as UTF-8)."),
@@ -86,6 +88,7 @@ export const registerWriteFile: Registrar = (server, ctx) =>
       const outcome = await runWriteFlow(
         flowDeps(ctx, facts),
         {
+          approval: { code: args.approvalCode, args },
           tool: "fb_write_file",
           verb: "write",
           items: [{ toSource: source, to: path, newType: "file", newSize: bytes.length }],

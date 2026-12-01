@@ -156,7 +156,7 @@ describe("FILEBROWSER_ELICITATION=off (design §4)", () => {
     }
   });
 
-  it("trust-client: deletes without a prompt (decided by policy)", async () => {
+  it("trust-client: deletes only on a second call with the approval code (design §6.2.7)", async () => {
     const off = await connect(
       { ...base, FILEBROWSER_ELICITATION: "off", FILEBROWSER_CONFIRM_POLICY: "trust-client" },
       undefined,
@@ -164,12 +164,91 @@ describe("FILEBROWSER_ELICITATION=off (design §4)", () => {
     );
     try {
       await call(asking, "fb_write_file", { path: p("/off-trust.txt"), content: "x" });
+      await call(asking, "fb_write_file", { path: p("/off-other.txt"), content: "y" });
+      const items = [{ path: p("/off-trust.txt") }];
+
+      // Step 1: nothing is deleted; a code and the plan come back.
+      const first = errorOf(await call(off, "fb_delete", { items }));
+      expect(first.kind).toBe("confirmation_required");
+      const details = first.details as {
+        approvalCode: string;
+        plan: { action: string; path: string }[];
+      };
+      expect(details.plan).toEqual([
+        expect.objectContaining({ action: "delete", source: "scratch", path: p("/off-trust.txt") }),
+      ]);
+      expect(await exists(p("/off-trust.txt"))).toBe(true);
+
+      // The code does not work for other items.
+      const other = errorOf(
+        await call(off, "fb_delete", {
+          items: [{ path: p("/off-other.txt") }],
+          approvalCode: details.approvalCode,
+        }),
+      );
+      expect(other.kind).toBe("confirmation_required");
+      expect(await exists(p("/off-other.txt"))).toBe(true);
+
+      // Step 2 with a fresh code and the same arguments: deleted.
+      const again = errorOf(await call(off, "fb_delete", { items }));
+      const code = (again.details as { approvalCode: string }).approvalCode;
       const out = ok<{ status: string; decidedBy: string }>(
-        await call(off, "fb_delete", { items: [{ path: p("/off-trust.txt") }] }),
+        await call(off, "fb_delete", { items, approvalCode: code }),
       );
       expect(out).toMatchObject({ status: "completed", decidedBy: "policy" });
       expect(off.asked).toEqual([]);
       expect(await exists(p("/off-trust.txt"))).toBe(false);
+    } finally {
+      await off.close();
+    }
+  });
+
+  it("trust-client: an overwrite also needs the approval code, bound to the content", async () => {
+    const off = await connect({
+      ...base,
+      FILEBROWSER_CONFIRM_POLICY: "trust-client",
+    });
+    try {
+      await call(asking, "fb_write_file", { path: p("/off-over.txt"), content: "old" });
+      // Without a prompt, only a file read in full can be overwritten (design §6.2.6).
+      ok(await call(off, "fb_read_file", { path: p("/off-over.txt") }));
+      const args = { path: p("/off-over.txt"), content: "new", onConflict: "overwrite" };
+      const first = errorOf(await call(off, "fb_write_file", args));
+      expect(first.kind).toBe("confirmation_required");
+      const details = first.details as {
+        approvalCode: string;
+        plan: { action: string; to: string }[];
+      };
+      expect(details.plan).toEqual([
+        expect.objectContaining({ action: "overwrite", to: p("/off-over.txt") }),
+      ]);
+
+      // Different content with the same code: refused, nothing written.
+      expect(
+        errorOf(
+          await call(off, "fb_write_file", {
+            ...args,
+            content: "other",
+            approvalCode: details.approvalCode,
+          }),
+        ).kind,
+      ).toBe("confirmation_required");
+      const before = ok<{ content: string }>(
+        await call(off, "fb_read_file", { path: p("/off-over.txt") }),
+      );
+      expect(before.content).toBe("old");
+
+      const code = (
+        errorOf(await call(off, "fb_write_file", args)).details as { approvalCode: string }
+      ).approvalCode;
+      const out = ok<{ status: string; decidedBy: string }>(
+        await call(off, "fb_write_file", { ...args, approvalCode: code }),
+      );
+      expect(out).toMatchObject({ status: "completed", decidedBy: "policy" });
+      const after = ok<{ content: string }>(
+        await call(off, "fb_read_file", { path: p("/off-over.txt") }),
+      );
+      expect(after.content).toBe("new");
     } finally {
       await off.close();
     }

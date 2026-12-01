@@ -4,6 +4,7 @@
 import { z } from "zod";
 import type { MoveCopyItem } from "../client/api.js";
 import { kindFromItemMessage, sanitizeServerMessage, ToolError } from "../client/errors.js";
+import { approvalCodeArg } from "../core/approvals.js";
 import { Inspector } from "../core/inspect.js";
 import { foldName } from "../core/names.js";
 import { normalizePath } from "../core/paths.js";
@@ -29,6 +30,7 @@ import {
 } from "./write-common.js";
 
 const inputSchema = z.strictObject({
+  approvalCode: approvalCodeArg,
   items: z
     .array(
       z.strictObject({
@@ -179,6 +181,7 @@ function register(action: "move" | "copy"): Registrar {
         const outcome = await runWriteFlow(
           flowDeps(ctx, facts),
           {
+            approval: { code: args.approvalCode, args },
             tool: action === "move" ? "fb_move" : "fb_copy",
             verb: action,
             items: flowItems,

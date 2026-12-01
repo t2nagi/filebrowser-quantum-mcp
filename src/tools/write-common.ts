@@ -48,6 +48,7 @@ export function flowDeps(ctx: ToolContext, facts: ServerFacts): FlowDeps {
     recovery: ctx.recovery,
     elicitor: ctx.elicitor,
     log: ctx.log,
+    approvals: ctx.approvals,
   };
 }
 
