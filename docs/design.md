@@ -1367,6 +1367,7 @@ npm と Docker イメージの公開はまだ行っていない。配布用の `
 
 - README の起動例は、npm も Docker も**バージョンを固定**した形で示す。`npx` に `@latest` や無指定で起動させると、npm アカウントが乗っ取られたときに、トークンを持ったまま任意のコードが実行されるため。
 - npm パッケージには `npm-shrinkwrap.json` を含め、推移的な依存も固定する（`package-lock.json` は公開パッケージに入らず、`@0.1.0` で固定しても推移的な依存はインストール時に解決されてしまうため）。リポジトリには `package-lock.json` を置き、リリース用のワークフローが公開の直前に `npm shrinkwrap` で変換する。npm 11 は `files` を指定すると shrinkwrap を自動では含めないので、`files` に明示する【実機】。Docker イメージは `npm ci` でビルドするので固定される。
+  - 【実機】npm は、依存パッケージの shrinkwrap に書かれたものを、開発用の依存も含めてすべてインストールする（公式のレジストリはパッケージに `_hasShrinkwrap: true` を付け、npm はそれを見て shrinkwrap を読む）。`0.1.0-rc.1` では Biome・Vitest・TypeScript などまで入り、1.4 GB になった。そのため、公開の直前に `.github/scripts/prod-shrinkwrap.mjs` で開発用の項目を取り除き、実行時の依存だけを残す（96 パッケージ、27 MB）。CI でも同じ処理を通し、開発用の項目が残ったら失敗させる。手元のファイルからのインストールや、`_hasShrinkwrap` を付けない試験用のレジストリでは再現しないので、確かめるときは印を付けた試験用のレジストリを使う。
 - インストールスクリプトは動かさない（`npm ci --ignore-scripts`）。
 - GitHub Actions のアクションはコミットの SHA で固定し、ジョブごとの `permissions` を最小にする。
 - npm は **Trusted Publishing（GitHub Actions の OIDC）** と `--provenance` で公開する。npm アカウントは 2FA 必須にする。

@@ -64,9 +64,12 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: npm ci --ignore-scripts
       - run: npm run build
-      - name: Pin the dependencies for users (npm-shrinkwrap.json)
+      - name: Pin the runtime dependencies for users (npm-shrinkwrap.json)
+        # npm installs everything a dependency's shrinkwrap lists, devDependencies
+        # included, so only the runtime tree may stay in it (docs/release.md).
         run: |
           npm shrinkwrap
+          node .github/scripts/prod-shrinkwrap.mjs
           npm pack --dry-run 2>&1 | grep -q 'npm-shrinkwrap.json' || { echo "shrinkwrap missing from the package"; exit 1; }
       - name: Publish
         env:

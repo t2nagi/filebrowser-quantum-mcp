@@ -8,7 +8,7 @@ An **MCP (Model Context Protocol) server** that lets AI agents such as Claude br
 
 > **Use at your own risk.** This server lets an AI assistant change and delete files. It is provided "as is", without warranty, and the authors are not liable for any data loss or damage. Back up your data and read the [Disclaimer](#disclaimer) before use.
 
-> **Status: release candidate.** `0.1.0-rc.1` is published for testing (npm dist-tag `next`, image tag `0.1.0-rc.1`). The examples below use `0.1.0`, which is not released yet: until then, use `0.1.0-rc.1` in their place (`@0.1.0-rc.1`, `:0.1.0-rc.1`) or [run it from source](#running-from-source-before-a-release-is-published).
+> **Status: release candidate.** `0.1.0-rc.2` is published for testing (npm dist-tag `next`, image tag `0.1.0-rc.2`). The examples below use `0.1.0`, which is not released yet: until then, use `0.1.0-rc.2` in their place (`@0.1.0-rc.2`, `:0.1.0-rc.2`) or [run it from source](#running-from-source-before-a-release-is-published). Do not use the npm package `0.1.0-rc.1`: it installs the development tools too (about 1.4 GB).
 
 ---
 
@@ -116,7 +116,7 @@ The examples above are read-only. To let the assistant write and delete, drop `F
 
 Always pin a version as in the examples above (`@0.1.0`, `:0.1.0`, or an image digest) instead of running the latest release automatically. Releases are built and published only by the [release workflow](.github/workflows/release.yml) on GitHub Actions: the npm package includes an `npm-shrinkwrap.json` so that its dependencies are pinned too, and is published with npm provenance; the image is multi-architecture (`linux/amd64`, `linux/arm64`), signed with cosign, and carries an SBOM. `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment.
 
-To check that an image was built by this repository's release workflow, verify its signature with [cosign](https://docs.sigstore.dev/):
+To check that an image was built by this repository's release workflow, verify its signature with [cosign](https://docs.sigstore.dev/) version 3 or later (version 2 reports "no signatures found", because the images use the newer signature format):
 
 ```bash
 cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'

@@ -34,8 +34,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Check the package contents
-        run: npm pack --dry-run
+      - name: Check the package contents, with the shrinkwrap the release adds
+        run: |
+          npm shrinkwrap
+          node .github/scripts/prod-shrinkwrap.mjs
+          npm pack --dry-run
 
   image:
     runs-on: ubuntu-latest

@@ -10,7 +10,7 @@
 
 > **ご利用は自己責任でお願いします。** このサーバーは、AI アシスタントにファイルの変更や削除をさせることができます。本ソフトウェアは「現状のまま」無保証で提供され、データの損失や損害について作者は責任を負いません。使う前にデータをバックアップし、[免責事項](#免責事項)を読んでください。
 
-> **ステータス: リリース候補。** 試用のために `0.1.0-rc.1` を公開しています（npm の dist-tag は `next`、イメージのタグは `0.1.0-rc.1`）。下の例は `0.1.0` を使っていますが、まだ公開していません。それまでは、例の版を `0.1.0-rc.1` に置き換えるか（`@0.1.0-rc.1`、`:0.1.0-rc.1`）、[ソースから動かして](#ソースから動かすリリースの公開前)ください。
+> **ステータス: リリース候補。** 試用のために `0.1.0-rc.2` を公開しています（npm の dist-tag は `next`、イメージのタグは `0.1.0-rc.2`）。下の例は `0.1.0` を使っていますが、まだ公開していません。それまでは、例の版を `0.1.0-rc.2` に置き換えるか（`@0.1.0-rc.2`、`:0.1.0-rc.2`）、[ソースから動かして](#ソースから動かすリリースの公開前)ください。npm の `0.1.0-rc.1` は、開発用のツールまで入る（約 1.4 GB）ので使わないでください。
 
 ---
 
@@ -118,7 +118,7 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
 
 上の例のように、必ずバージョンを固定してください（`@0.1.0`、`:0.1.0`、またはイメージの digest）。最新版を自動で取得する指定は避けてください。リリースは GitHub Actions の[リリース用ワークフロー](.github/workflows/release.yml)だけが作って公開します。npm パッケージには `npm-shrinkwrap.json` を含めて依存パッケージの版も固定し、npm の provenance 付きで公開します。イメージは `linux/amd64` と `linux/arm64` に対応し、cosign で署名して SBOM を付けます。`npm_config_ignore_scripts` は、トークンが環境変数にある間にインストールスクリプトを動かさないための設定です。
 
-イメージがこのリポジトリのリリース用ワークフローで作られたものかは、[cosign](https://docs.sigstore.dev/) で署名を検証して確かめられます。
+イメージがこのリポジトリのリリース用ワークフローで作られたものかは、[cosign](https://docs.sigstore.dev/) のバージョン 3 以降で署名を検証して確かめられます（イメージは新しい形式で署名しているため、バージョン 2 では「no signatures found」になります）。
 
 ```bash
 cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'

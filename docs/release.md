@@ -5,7 +5,7 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 ワークフローは `v0.1.0` のようなタグの push で動き、次を順に行う。
 
 1. タグと `package.json` の `version` が一致するかを確かめ、lint・型検査・単体テスト・ビルドを実行する。
-2. npm: `npm shrinkwrap` で依存を固定し、provenance 付きで公開する。版に `-`（`0.2.0-rc.1` など）があれば dist-tag は `next`、なければ `latest`。
+2. npm: `npm shrinkwrap` で依存を固定し、`.github/scripts/prod-shrinkwrap.mjs` で開発用の依存を取り除いてから、provenance 付きで公開する（開発用の依存が残ると、利用者のところに Biome・Vitest などまで入る）。版に `-`（`0.2.0-rc.1` など）があれば dist-tag は `next`、なければ `latest`。
 3. ghcr.io: `linux/amd64` と `linux/arm64` のイメージを SBOM と provenance 付きで push し、digest に cosign（キーレス）で署名する。タグは `0.1.0`・`0.1`・`latest`（プレリリースは自身の版のタグだけ）。
 4. GitHub Release を作る（変更点は自動生成。あとで手で整える）。
 
@@ -85,7 +85,10 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 4. 初回の公開: パッケージがまだないので、Trusted Publishing はまだ設定できない。トークンで公開する。
    - Granular Access Token を作る（対象は `@t2nagi` スコープ、Read and write、期限は短く）。GitHub の environment `release` の secret `NPM_TOKEN` に入れる。
    - 2 要素認証を有効にしたアカウントで、CI からトークンで公開するための条件（トークン側の設定）は、作るときに npm の画面とドキュメントで確かめる（このリポジトリでは未確認）。
+   - 【実機】2 要素認証を有効にしたアカウントでは、トークンに **bypass 2FA**（2 要素認証を省く設定）がないと `E403`（`Two-factor authentication or granular access token with bypass 2fa enabled is required`）で拒否される。作成画面でこの設定を有効にする（npm は警告を出すが、初回の 1 回だけに使い、すぐ取り消す）。権限は「Read and write (publish and stage)」、Organizations は「No access」。
+   - npm は、2 要素認証を省くトークンでの直接の公開を **2027 年 1 月をめどにできなくする**予定（[GitHub Changelog](https://github.blog/changelog/2026-07-31-restricting-npm-bypass-2fa-granular-access-tokens/)）。それ以降に新しいパッケージを出す場合は、staged publishing を使う。
    - 初回の公開が済んだら、トークンを npm で取り消し、secret も消す。
+   - 【実機】初回の公開では、プレリリースでも npm が dist-tag の `latest` を自動で付ける。正式版を出すまで、版を指定しない `npx` ではプレリリースが入る。
 5. 次のリリースの直前に、npmjs.com のパッケージの Settings → **Trusted Publisher** で GitHub Actions を追加する。
    - Organization or user: `t2nagi`、Repository: `filebrowser-quantum-mcp`、Workflow filename: `release.yml`、Environment: `release`
    - **Allowed actions で、`npm publish` での直接の公開を許可する。** 既定で許されるのは `npm stage publish`（段階的な公開）だけで、`release.yml` は `npm publish` を使うため、許可しないと公開に失敗する。
@@ -122,6 +125,8 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 
 5. Actions の Release が通ったら、次を確かめる。
    - `npm view @t2nagi/filebrowser-quantum-mcp@0.1.0` で公開されている。npmjs.com のページに provenance の表示があり、README の表示とリンクが崩れていない。
+   - **npm からインストールしたときの大きさ**: まっさらな環境で `npm install --ignore-scripts @t2nagi/filebrowser-quantum-mcp@0.1.0` を実行し、数十 MB に収まり、`typescript`・`vitest`・`@biomejs/biome` が入っていないこと（手元のファイルからのインストールでは確かめられない）。
+   - `npm audit signatures` で、署名と provenance を検証できる。
    - README の `cosign verify` のコマンドが通る。
    - `npx -y @t2nagi/filebrowser-quantum-mcp@0.1.0` と `docker run -i --rm ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0` が、設定なしで「`FILEBROWSER_URL is required`」と出して終わる。
 6. GitHub Release の変更点を整える。
@@ -131,3 +136,5 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 
 - テストの段階で失敗したら、何も公開されていない。直して、タグを付け直す（`git tag -d v0.1.0`、`git push origin :refs/tags/v0.1.0` のあと、もう一度付ける）。
 - npm だけ、またはイメージだけ公開された場合: npm の同じ版は二度と公開できない。版を上げて出し直す。公開済みの版は `npm deprecate` で印を付ける（72 時間以内なら `npm unpublish` もできるが、使っている人がいれば壊れるので避ける）。
+- npm のジョブだけが失敗した場合（イメージは公開済み）: 原因を直して、Actions の実行のページで「Re-run failed jobs」を押す。新しいタグは要らない。
+- 問題のある版を出してしまった場合: 版を上げて出し直したあと、古い版を `npm deprecate @t2nagi/filebrowser-quantum-mcp@<版> "<理由と、代わりに使う版>"` で非推奨にする。`latest` がその版を指していたら、`npm dist-tag add @t2nagi/filebrowser-quantum-mcp@<新しい版> latest` で移す（どちらも 2 要素認証が必要なので、手元で行う）。
