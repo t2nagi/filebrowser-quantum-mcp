@@ -1,6 +1,6 @@
 # filebrowser-quantum-mcp 設計書
 
-> **ステータス: 実装済み（v0.1 開発版）。** 17 ツールすべてを `src/` に実装し、テストしている。npm・Docker イメージの公開と CI はまだ（§11、§12.1）。
+> **ステータス: 0.1.0 を公開。** 17 ツールすべてを `src/` に実装し、テストしている。npm（`@t2nagi/filebrowser-quantum-mcp`）と ghcr.io（`ghcr.io/t2nagi/filebrowser-quantum-mcp`）に公開し、CI で検査している（§8.2、§11）。未実装の項目は §12.1。
 > 利用者向けの説明は [README.md](../README.md)、開発環境と実サーバーで確かめた API の挙動は [development.md](development.md) を参照してください。
 > 本書の印の意味: 「【実機】」は開発環境の FileBrowser Quantum v2.1.0-stable で確かめた挙動、「【SDK で確認】」は `@modelcontextprotocol/sdk` 1.32.2 のコードと型で確かめたこと、「【Swagger で確認】」は API 仕様で確かめたこと。
 > 本書は実装に合わせて書いている。設計にあって、まだ実装していないものは §12.1 にまとめる。
@@ -1347,7 +1347,7 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
 
 ## 11. 配布
 
-npm と Docker イメージの公開はまだ行っていない。配布用の `Dockerfile` と、公開を行う GitHub Actions のワークフロー（`.github/workflows/release.yml`）はある。手順と初回の設定は [release.md](release.md)。
+npm と ghcr.io に公開している（`0.1.0-rc.1` から）。公開は GitHub Actions のワークフロー（`.github/workflows/release.yml`）だけが行う。手順と初回の設定は [release.md](release.md)。
 
 ### 11.1 初期の配布方法
 
@@ -1424,7 +1424,6 @@ npm と Docker イメージの公開はまだ行っていない。配布用の `
 | §8.2 | CI（GitHub Actions）で結合テストも動かす。`compose.test-rules.yaml`（除外ルール、`ignoreHidden`、2 つ目の書き込み可能なソース） | CI（`ci.yml`）は lint・型検査・単体と MCP 層のテスト・ビルド・配布イメージのビルドだけ。結合テストは開発環境で手動。`compose.test-rules.yaml` はまだない |
 | §8.3 | 必ず入れるテストの一覧 | 一部がまだない。例: 再確認（§6.2.10）、一時名を使った置き換えの失敗系（一時名を消さない、読めない一時名）、別のソースへの move の上書き不可、スコープがルート以外のユーザーでの共有中の判定、フォルダを指すシンボリックリンクの共有の拒否、`deleteAfter: false` の送信、`trust-client` の動作、進捗通知 |
 | §2.1、§11.1 | MCP Inspector を `devDependencies` に入れて版を固定する | まだ入れていない（development.md の手順は `npx` で起動する） |
-| §11 | npm・ghcr.io への公開、shrinkwrap、署名、マルチアーキテクチャのイメージ | ワークフロー（`release.yml`）は書いたが、まだ一度も動かしていない。公開もまだ |
 
 ### 12.2 要確認事項
 

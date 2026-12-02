@@ -10,8 +10,6 @@
 
 > **ご利用は自己責任でお願いします。** このサーバーは、AI アシスタントにファイルの変更や削除をさせることができます。本ソフトウェアは「現状のまま」無保証で提供され、データの損失や損害について作者は責任を負いません。使う前にデータをバックアップし、[免責事項](#免責事項)を読んでください。
 
-> **ステータス: リリース候補。** 試用のために `0.1.0-rc.2` を公開しています（npm の dist-tag は `next`、イメージのタグは `0.1.0-rc.2`）。下の例は `0.1.0` を使っていますが、まだ公開していません。それまでは、例の版を `0.1.0-rc.2` に置き換えるか（`@0.1.0-rc.2`、`:0.1.0-rc.2`）、[ソースから動かして](#ソースから動かすリリースの公開前)ください。npm の `0.1.0-rc.1` は、開発用のツールまで入る（約 1.4 GB）ので使わないでください。
-
 ---
 
 ## 機能
@@ -124,9 +122,9 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
 cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'
 ```
 
-### ソースから動かす（リリースの公開前）
+### ソースから動かす
 
-npm パッケージとイメージを公開するまでは、このリポジトリからビルドして使います。
+まだ公開していない変更を試す場合や、自分でビルドする場合は、このリポジトリからビルドして使います。
 
 **Docker**（ホストに Node.js は不要）:
 

@@ -8,8 +8,6 @@ An **MCP (Model Context Protocol) server** that lets AI agents such as Claude br
 
 > **Use at your own risk.** This server lets an AI assistant change and delete files. It is provided "as is", without warranty, and the authors are not liable for any data loss or damage. Back up your data and read the [Disclaimer](#disclaimer) before use.
 
-> **Status: release candidate.** `0.1.0-rc.2` is published for testing (npm dist-tag `next`, image tag `0.1.0-rc.2`). The examples below use `0.1.0`, which is not released yet: until then, use `0.1.0-rc.2` in their place (`@0.1.0-rc.2`, `:0.1.0-rc.2`) or [run it from source](#running-from-source-before-a-release-is-published). Do not use the npm package `0.1.0-rc.1`: it installs the development tools too (about 1.4 GB).
-
 ---
 
 ## Features
@@ -122,9 +120,9 @@ To check that an image was built by this repository's release workflow, verify i
 cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'
 ```
 
-### Running from source (before a release is published)
+### Running from source
 
-Until the npm package and the image are published, build it from this repository.
+To try changes that are not released yet, or to build it yourself, build it from this repository.
 
 **Docker** (no Node.js needed on the host):
 
