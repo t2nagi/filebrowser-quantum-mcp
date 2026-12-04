@@ -55,6 +55,8 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 
 ### 0.4 FileBrowser が新しい版を出したとき
 
+調べ方と確かめ方の手順は [filebrowser-upgrade.md](filebrowser-upgrade.md) にある。
+
 | FileBrowser の変化 | 行うこと | こちらの版 |
 |---|---|---|
 | パッチ版（例: v2.1.1） | 結合テストと [manual-test.md](manual-test.md) の確認をする。問題がなければ互換表の「確認済み」に足す | 変えない（README の更新だけ）。直す必要があればパッチ版 |

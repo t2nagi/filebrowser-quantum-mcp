@@ -40,8 +40,9 @@ services:
         condition: service_healthy
 
   # FileBrowser Quantum pinned to the supported version, for manual and integration tests.
+  # Set FILEBROWSER_IMAGE in .env to try a new version (docs/filebrowser-upgrade.md §3.1).
   filebrowser:
-    image: gtstef/filebrowser:2.1.0-stable-slim
+    image: ${FILEBROWSER_IMAGE:-gtstef/filebrowser:2.1.0-stable-slim}
     environment:
       FILEBROWSER_CONFIG: /home/filebrowser/config/config.yaml
       FILEBROWSER_DATABASE_PATH: /home/filebrowser/data/database.sqlite
