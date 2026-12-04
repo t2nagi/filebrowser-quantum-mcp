@@ -1,6 +1,6 @@
 ---
 name: filebrowser-upgrade
-description: FileBrowser Quantum の新しい版（例: v2.2.0-stable）に本 MCP サーバーを対応させる。API の差分の調査、開発環境の版の差し替え、結合テスト、修正、互換表と filebrowserCompat の更新、PR の作成までを自走する。「FileBrowser の新しい版に対応して」「v2.x.y 対応」「FileBrowser のリリースを確かめて」と言われたとき、または FileBrowser Quantum の新しい版が出たことを知ったときに使う。beta の版では調査だけを行う。
+description: FileBrowser Quantum の新しい版（例: v2.2.0-stable）に本 MCP サーバーを対応させる。API の差分の調査、開発環境の版の差し替え、結合テスト、修正、互換表と filebrowserCompat の更新、PR の作成までを自走する。「FileBrowser の新しい版に対応して」「v2.x.y 対応」「FileBrowser のリリースを確かめて」「FileBrowser の新しい版を監視して」と言われたとき、または FileBrowser Quantum の新しい版が出たことを知ったときに使う。API の追加・変更・削除を依頼者に知らせ、変更と削除は自動で対応し、追加は対応するかを確かめる。beta の版では調査と通知だけを行う。
 ---
 
 # FileBrowser Quantum の新しい版への対応
@@ -36,6 +36,17 @@ git config user.name; git config user.email   # コミットの作成者
 - **コミットの作成者が設定されていない**とき（Multica の作業用のチェックアウトでは空のことがある）: 設定は変えず、そのコミットだけ、リポジトリの履歴と同じ作成者を環境変数で渡す（`git log -1 --format='%an%n%ae'` の値を `GIT_AUTHOR_NAME`・`GIT_AUTHOR_EMAIL`・`GIT_COMMITTER_NAME`・`GIT_COMMITTER_EMAIL` に入れて `git commit`）。
 - コマンドはリポジトリのルートで実行する（`cd "$(git rev-parse --show-toplevel)"`）。
 - ホストの `node` は使わない。Node.js が要るスクリプト（`compare-api.mjs`）は、使い捨ての node のコンテナで動かす（P2）。開発環境と同じく、ホストには Docker だけがあればよい。
+
+## 監視（新しい版が出たかを確かめる）
+
+「FileBrowser の新しい版を監視して」と頼まれたとき（Multica の autopilot が毎日頼む）は、次だけを行い、新しい版の対応は、作った issue の中で行う。
+
+1. FileBrowser のリリースを確かめる: `gh release list -R gtsteffaniak/filebrowser -L 20 --json tagName,isPrerelease,isDraft,publishedAt`
+2. 対象を決める: draft でなく、版の番号が findings.md のいちばん上の節の版（調べ済みの最新の版）より新しいもの。番号が同じなら、`-stable` は `-beta` より新しいとみなす。
+3. 対象ごとに（古い順に）、Multica の issue があるかを確かめる（`$MC issue search "<tag>" --include-closed`。プロジェクト filebrowser-quantum-mcp で、タイトルにその tag があるもの）。
+   - ある: 担当がいなくて `backlog` なら、担当を自分にして `todo` にする（それで対応が始まる）。それ以外は何もしない。
+   - ない: issue を作る。タイトルは stable とパッチ版なら「FileBrowser Quantum <tag> 対応」、beta なら「FileBrowser Quantum <tag> の調査」。プロジェクト filebrowser-quantum-mcp、担当は自分（`--assignee-id "$MULTICA_AGENT_ID"`）、状態 `todo`、説明はリリースノートへのリンクと、チェックリスト（references/checklist.md）。作ると、その issue で本スキルが P0 から動く。
+4. 新しい版がなければ、何も作らず、何も書かずに終える。
 
 ## 進捗の管理
 
@@ -75,7 +86,7 @@ git config user.name; git config user.email   # コミットの作成者
 3. [references/findings.md](references/findings.md) を読む。前に調べた版（beta など）の結果があれば、**そこから始める**（その版から新しい版への差分だけを調べる）。
 4. 種類を決める。
    - **stable の版**（`-stable`）: 1〜6 をすべて行う。
-   - **beta の版**（`-beta`）: 1〜3 だけを行い、結果を findings.md に残して終える。実装とリリースはしない（release.md 0.3: 対応は stable だけ）。
+   - **beta の版**（`-beta`）: 1〜2（2.5 の通知と確認まで）を行い、結果を findings.md に残して終える。実装とリリースはしない（release.md 0.3: 対応は stable だけ）。
    - **パッチ版**（例: v2.2.1-stable）: release.md 0.4 の表に従う。確認で問題がなければ、README の互換表の「確認済み」に足すだけ。
 
 5. stable の版とパッチ版では、GitHub の issue を作る（「GitHub の issue」の節）。
@@ -130,19 +141,39 @@ git -C <作業フォルダ>/fb-upstream diff <base> <new> -- \
 
 ### 2.3 結果を残す
 
-[references/findings.md](references/findings.md) に、版ごとの節を足す。書き方は既存の節に合わせる（影響があるもの、影響がないと判断したものとその理由、実機で確かめること）。beta の版でも 2.4 を行い、そのあとで終える。
+[references/findings.md](references/findings.md) に、版ごとの節を足す。書き方は既存の節に合わせ、2.4 の分類の表を入れる。
 
-### 2.4 新しく増えた API
+### 2.4 変更を分類する
 
-新しいエンドポイント、使っている操作に増えた引数・応答の項目、リリースノートの新機能は、**対応の PR では使わない**。対応の PR は、新しい版で今までどおり動かすためのもので、機能の追加を混ぜると、確かめる範囲と版の上げ方（release.md 0.2）が変わるため。ここでは分類して残し、使うかは人が決める。
+FileBrowser の API の変更（2.1 の Swagger、2.2 のソース、1 のリリースノート）を、1 件ずつ次の 4 つに分ける。findings.md の版の節に、表（API、種類、本 MCP への影響、対応）で書く。
 
-1. 拾う: compare-api.mjs の「New operations」、使っている操作の `+` の行、リリースノートの新機能。
-2. 1 件ずつ分類し、findings.md の版の節の「新しく増えた API」の表に書く。
-   - **対象外**: `docs/design.md` §6.7 の理由に当たるもの（管理者向け、公開共有の API、メディア・外部エディタ向け、長時間接続など）。理由を書く。
-   - **候補**: 本 MCP の用途（ファイルの閲覧・検索・管理、共有リンク）に役立つもの。何に使えるか、安全の注意（外に出る・消える・上書きする）、版の上げ方（ツールや任意の引数を足すならマイナー版）を書く。
-3. 対象外にしたエンドポイントは、P4 で design.md §6.7 の表に足す（次の版で同じ判断をしないため）。
-4. 候補が 1 件以上あれば、P6 で、候補をまとめた Multica の issue を 1 件作る（プロジェクト filebrowser-quantum-mcp、`backlog`、担当なし、タイトル「FileBrowser <new> で増えた API の活用の検討」、説明に findings.md の表と同じ内容）。PR の説明と報告に、その issue を書く。
-5. **使っている操作が deprecated になった**（`!` の行）、またはリリースノートで廃止の予告があるとき: 代わりの操作を探し、移るのは互換のための修正として P4 で行う。古い系列も対応に残すなら、両方の版で動く形にする。代わりがなければ「人が決めること」。
+| 種類 | 何か | 対応 |
+|---|---|---|
+| **追加** | 増えた操作（compare-api.mjs の「New operations」）、使っている操作に増えた引数・応答の項目（`+` の行）、リリースノートの新機能 | **対応するかを確かめる**（2.5）。対応の PR では使わない |
+| **変更** | 使っている操作の引数・応答（`~` の行）や挙動（quirks.md の行）の変更 | **自動で対応する**（P4）。破壊的なものは人が決める |
+| **削除** | 使っている操作の削除（`MISSING`）、deprecated（`!` の行）、リリースノートでの廃止の予告 | **自動で対応する**（P4 で代わりの操作へ移る）。代わりがないもの、破壊的なものは人が決める |
+| **影響なし** | 使っていない操作の変更・削除（「Changed operations」「Removed operations」） | 知らせるだけ |
+
+**破壊的**とみなすもの（自動では対応せず、人が決める）:
+
+- 対応すると、本 MCP に互換性のない変更（release.md 0.2: ツールの名前・引数・出力の項目・環境変数・安全に関わる既定値の変更や削除）が要るもの。
+- quirks.md の「安全」（●）の行の挙動が変わったもの。サーバーが安全な側に変わった場合も、MCP 側の確認を減らすかは人が決める。
+- 代わりの操作がない削除。
+
+### 2.5 知らせる・確かめる
+
+P2 の終わりに、次を行う。beta の版では、ここまで行って終える（自動の対応は stable が出てから行う）。
+
+1. **依頼者に知らせる**: Multica の issue にコメントを書き、issue の依頼者にメンションで知らせる。依頼者は `$MC issue get <id> --output json` の `requester_id`（`requester_type` が `member` のとき）。名前は `$MC workspace member list --output json` で引き、`[@名前](mention://member/<requester_id>)` と書く。依頼者が member でなければ、メンションは付けない。名前と ID は、このリポジトリ（public）のファイルには書かない。コメントの中身:
+   - 2.4 の表の要約（追加・変更・削除・影響なしの件数と、主なもの）と、findings.md の該当の節の場所
+   - 自動で対応するもの（stable なら、このあと P3 以降で進める。beta なら、stable が出てから進める）
+   - 破壊的なもの: 決めてほしいこと。あれば、issue を `blocked` にする（自動で対応するものは、先に進めてよい）
+   - 追加があれば、2 の確認の issue
+2. **追加の確認**: 追加が 1 件以上あれば、確認の Multica の issue を 1 件作る。同じ版の系列（例: v2.2.0-beta と v2.2.0-stable）で既にあれば、それに足す（同じことを 2 回聞かない）。
+   - タイトル「FileBrowser Quantum <new> で増えた API の対応確認」、プロジェクト filebrowser-quantum-mcp、親は対応の issue（`--parent`）、担当は自分（`--assignee-id "$MULTICA_AGENT_ID"`。CLI では担当なし）、状態 `blocked`。
+   - 説明: 追加ごとに、使い道、Claude の推奨（対応する／しない）とその理由、安全の注意（外に出る・消える・上書きする）、版の上げ方（ツールや任意の引数を足すならマイナー版）。最後に「対応するものを、このissueのコメントで教えてください」と書く。
+   - 返事が来たら（その issue のコメントで、このスキルが再び呼ばれる）: 対応すると決まったものは、その issue で実装する。対応の PR とは別のブランチと PR にし、版はマイナー版を上げる。しないと決まったものは、`docs/design.md` §6.7 の表に理由付きで足す。
+   - 対応の PR（P6）は、確認の返事を待たない。
 
 ## 3. 実機で確かめる（P3）
 
@@ -184,7 +215,8 @@ git -C <作業フォルダ>/fb-upstream diff <base> <new> -- \
 - **安全に関わる挙動**（quirks.md の「安全」の行。上書き・削除・共有）が変わったときは、確認を省く方向には直さない。サーバーが安全になっても、MCP 側の確認は残す。
 - サーバーの挙動が変わってテストの期待値を直すときは、何がどの版で変わったかをテストのコメントに書く。古い系列（例: 2.1.x）も対応に残す場合、両方の版で通る形にする。
 - ツールの名前・引数・出力の項目を変えるときは、release.md 0.2 の「互換性のない変更」に当たるか確かめる。
-- 新しい版で増えた機能（新しいエンドポイント、新しい引数）は、**今回は使わない**（2.4）。2.4 の 3（design.md §6.7 への追記）と 5（deprecated からの移行）だけをここで行う。
+- 2.4 で「変更」「削除」に分けたもののうち、破壊的でないものを直す。削除は、代わりの操作へ移る。破壊的なものは直さず、人の判断を待つ（自動で直せるものは先に進める）。
+- 「追加」は、ここでは使わない（2.5 の確認の issue で、別に行う）。
 - 直したら、新しく確かめた挙動を `docs/development.md` の「検証済みの事実」に日付と版を付けて足し、`docs/design.md` の【実機】の記述と 1 章（対象の版、API 仕様のファイル）を直す。quirks.md の「今の挙動」も新しい版に合わせる。
 
 ## 5. 版と互換表を直す（P5）
@@ -223,8 +255,7 @@ grep -rn -E '2\.1\.0|2\.1\.x|v2\.1' --include='*.md' --include='*.json' --includ
 チェックリストの H1〜H5 に当たるものと、作業の途中で出てくるもの（互換性のない変更、新しい機能を使うか）がある。
 
 - 古い系列（例: 2.1.x）への対応をやめるか。既定は「残す」で進め、PR で確かめる。
-- 互換性のない変更（ツールの名前・引数・出力・環境変数・安全に関わる既定値）が要るとき。
-- 新しい版で増えた機能を使うか（2.4 の 4 の issue で決める。対応の PR では待たない）。
-- 使っている操作が deprecated になり、代わりの操作がないとき。
+- 増えた API に対応するか（2.5 の確認の issue で決める。対応の PR では待たない）。
+- 2.4 で破壊的とみなしたもの（本 MCP の互換性のない変更が要る、安全に関わる挙動が変わった、代わりのない削除）。
 - PR のマージと、タグ（`v0.x.y`）の push。
 - npm の staged publish の承認（npmjs.com で 2 要素認証が要る。release.md 2 章の 5）と、GitHub Release の公開。

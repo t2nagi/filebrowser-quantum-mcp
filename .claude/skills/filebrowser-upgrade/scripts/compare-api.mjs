@@ -157,6 +157,11 @@ for (const [key, op] of [...after].filter(([k]) => !before.has(k)).sort()) {
   const params = (op.parameters ?? []).map((p) => p.name).join(", ");
   console.log(`+ ${key}  ${op.summary ?? ""}${params ? `  (params: ${params})` : ""}`);
 }
+const used = new Set(usedOperations().map((op) => `${op.method} ${specPath(oldSpec, op.path)}`));
+console.log("\n== Changed operations (not used by this server) ==");
+for (const [key, op] of [...after].filter(([k]) => before.has(k) && !used.has(k)).sort()) {
+  if (stable(before.get(key)) !== stable(op)) console.log(`~ ${key}  ${op.summary ?? ""}`);
+}
 console.log("\n== Removed operations ==");
 for (const key of [...before.keys()].filter((k) => !after.has(k)).sort()) console.log(`- ${key}`);
 process.exit(exitCode);
