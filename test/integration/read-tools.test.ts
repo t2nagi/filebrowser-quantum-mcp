@@ -135,8 +135,16 @@ describe("against the dev server", () => {
     expect(out.results.map((r) => r.path)).toContain("/docs/hello.txt");
   });
 
-  it("fb_search reports the server's minimum query length as invalid_argument", async () => {
-    expect(errorOf(await call(c, "fb_search", { query: "md" })).kind).toBe("invalid_argument");
+  it("fb_search with a short query follows the server's minimum query length", async () => {
+    // FileBrowser 2.1 rejects terms shorter than minSearchLength with 400 (invalid_argument).
+    // 2.2 removed that check: the same query returns results. Both lines are supported.
+    const result = await call(c, "fb_search", { query: "md" });
+    if (result.isError) {
+      expect(errorOf(result).kind).toBe("invalid_argument");
+    } else {
+      const out = ok<{ results: { path: string }[] }>(result);
+      expect(out.results.map((r) => r.path)).toContain("/README.md");
+    }
   });
 
   it("fb_find_duplicates", async () => {
