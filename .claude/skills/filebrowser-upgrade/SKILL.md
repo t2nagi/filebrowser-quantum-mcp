@@ -29,13 +29,13 @@ description: FileBrowser Quantum の新しい版（例: v2.2.0-stable）に本 M
 ```bash
 gh auth status                      # GitHub（リリースの確認、issue、PR）
 $MC auth status                     # Multica（進捗の管理）。CLI で失敗したら、`multica login` を頼む
-docker compose version              # 実機の確認（P3）
+docker compose version              # スクリプトの実行（P2）と実機の確認（P3）
 git config user.name; git config user.email   # コミットの作成者
 ```
 
 - **コミットの作成者が設定されていない**とき（Multica の作業用のチェックアウトでは空のことがある）: 設定は変えず、そのコミットだけ、リポジトリの履歴と同じ作成者を環境変数で渡す（`git log -1 --format='%an%n%ae'` の値を `GIT_AUTHOR_NAME`・`GIT_AUTHOR_EMAIL`・`GIT_COMMITTER_NAME`・`GIT_COMMITTER_EMAIL` に入れて `git commit`）。
 - コマンドはリポジトリのルートで実行する（`cd "$(git rev-parse --show-toplevel)"`）。
-- `node` がホストにないとき（開発環境はホストに Docker だけを前提にしている）は、`node …` を `docker compose exec dev node …` に読み替える。
+- ホストの `node` は使わない。Node.js が要るスクリプト（`compare-api.mjs`）は、使い捨ての node のコンテナで動かす（P2）。開発環境と同じく、ホストには Docker だけがあればよい。
 
 ## 進捗の管理
 
@@ -97,9 +97,11 @@ gh release view <new> -R gtsteffaniak/filebrowser
 ```bash
 curl -fsSL -o docs/api/swagger-<new>.json \
   https://raw.githubusercontent.com/gtsteffaniak/filebrowser/<new>/backend/swagger/docs/swagger.json
-node .claude/skills/filebrowser-upgrade/scripts/compare-api.mjs docs/api/swagger-<old>.json docs/api/swagger-<new>.json
+docker run --rm --network none --read-only -v "$PWD":/work:ro -w /work node:24-bookworm-slim \
+  node .claude/skills/filebrowser-upgrade/scripts/compare-api.mjs docs/api/swagger-<old>.json docs/api/swagger-<new>.json
 ```
 
+- 使い捨ての node のコンテナで動かす（`--rm`）。イメージは開発環境（`dev/Dockerfile.dev`）と同じ `node:24-bookworm-slim`。スクリプトはファイルを読むだけなので、リポジトリを読み取り専用でマウントし、ネットワークも切る（`--network none`）。`docker compose` の開発環境を起動していなくても動く。
 - スクリプトは `src/client/api.ts` が呼ぶ操作を自動で拾い、引数・応答・応答の型の差分を出す。終了コード: `0` 差分なし、`1` 変わった操作あり、`2` 使っている操作が消えた。
 - `-`（消えた）と `~`（変わった）は、2.2 でソースを読んで影響を判断する。`+` は互換性に影響しない。
 - stable の版の Swagger だけを `docs/api/` に残す。beta の版のファイルは、比べたら消す。

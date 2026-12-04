@@ -2,7 +2,11 @@
 // Compares two FileBrowser Quantum Swagger files, focusing on the operations this MCP server calls.
 // The operations are read from src/client/api.ts, so the list never drifts from the code.
 //
-//   node .claude/skills/filebrowser-upgrade/scripts/compare-api.mjs docs/api/swagger-v2.1.0-stable.json docs/api/swagger-v2.2.0-stable.json
+// Run it from the repository root in a throwaway Node.js container (the host needs only Docker):
+//
+//   docker run --rm --network none --read-only -v "$PWD":/work:ro -w /work node:24-bookworm-slim \
+//     node .claude/skills/filebrowser-upgrade/scripts/compare-api.mjs \
+//     docs/api/swagger-v2.1.0-stable.json docs/api/swagger-v2.2.0-stable.json
 //
 // Exit code: 0 = no difference in the operations used, 1 = some used operation changed,
 // 2 = some used operation is missing from the new file, 64 = bad arguments.
