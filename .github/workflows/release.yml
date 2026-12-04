@@ -109,10 +109,15 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
-          # 0.1.0, 0.1 and latest; a prerelease (0.2.0-rc.1) gets only its own tag.
+          # 0.1.0, 0.1, latest and stable; a prerelease (0.2.0-rc.1) gets only its own tag.
+          # latest and stable both point to the newest release, as FileBrowser Quantum's do.
+          flavor: |
+            latest=false
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ needs.test.outputs.prerelease == 'false' }}
+            type=raw,value=stable,enable=${{ needs.test.outputs.prerelease == 'false' }}
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:

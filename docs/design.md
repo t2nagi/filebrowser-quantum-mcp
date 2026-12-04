@@ -1380,7 +1380,7 @@ npm と ghcr.io に公開している（`0.1.0-rc.1` から）。公開は GitHu
 
 1. `package.json` のバージョンを上げ、`v0.1.0` のようなタグを付けて push する。
 2. GitHub Actions がタグと `package.json` の版の一致を確かめ、ビルドとテスト（§8 のうち単体と MCP 層）を実行する。
-3. 成功したら、npm に公開の候補を置き（staged publishing。Trusted Publishing と provenance 付き）、ghcr.io に公開する（cosign の署名と SBOM 付き）。イメージのタグは `0.1.0`、`0.1`、`latest`。
+3. 成功したら、npm に公開の候補を置き（staged publishing。Trusted Publishing と provenance 付き）、ghcr.io に公開する（cosign の署名と SBOM 付き）。イメージのタグは `0.1.0`、`0.1`、`latest`、`stable`（`latest` と `stable` は FileBrowser Quantum のイメージにそろえ、どちらも最新の正式版を指す。npm の dist-tag は npm の慣習どおり `latest` だけ）。
 4. GitHub Release を下書きで作る。
 5. 管理者が npmjs.com で候補を確かめ、2 要素認証で承認する。そのあと、GitHub Release の変更点を整えて公開する。
 
