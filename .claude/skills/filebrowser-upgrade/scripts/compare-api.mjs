@@ -133,15 +133,30 @@ for (const op of usedOperations()) {
   for (const name of new Set([...refsOf(oldSpec, a), ...refsOf(newSpec, b)])) {
     lines.push(...diffDefinition(name));
   }
+  if (b.deprecated && !a.deprecated) lines.unshift("    ! deprecated in the new file: look for its replacement");
   if (lines.length === 0 && stable(a) !== stable(b)) lines.push("    ~ description or other fields");
   console.log(`${lines.length > 0 ? "CHANGED " : "same    "} ${label}`);
   for (const l of lines) console.log(l);
   if (lines.length > 0 && exitCode === 0) exitCode = 1;
 }
 
-console.log("\n== All paths ==");
-const before = new Set(Object.keys(oldSpec.paths ?? {}));
-const after = new Set(Object.keys(newSpec.paths ?? {}));
-for (const p of [...after].filter((p) => !before.has(p)).sort()) console.log(`+ ${p}`);
-for (const p of [...before].filter((p) => !after.has(p)).sort()) console.log(`- ${p}`);
+// New and removed operations anywhere in the API. New ones are candidates for new features,
+// never part of a compatibility fix: SKILL.md P2 says how to classify them.
+const operations = (spec) =>
+  new Map(
+    Object.entries(spec.paths ?? {}).flatMap(([path, ops]) =>
+      Object.entries(ops)
+        .filter(([method]) => ["get", "post", "put", "patch", "delete"].includes(method))
+        .map(([method, op]) => [`${method.toUpperCase()} ${path}`, op]),
+    ),
+  );
+const before = operations(oldSpec);
+const after = operations(newSpec);
+console.log("\n== New operations (not used by this server) ==");
+for (const [key, op] of [...after].filter(([k]) => !before.has(k)).sort()) {
+  const params = (op.parameters ?? []).map((p) => p.name).join(", ");
+  console.log(`+ ${key}  ${op.summary ?? ""}${params ? `  (params: ${params})` : ""}`);
+}
+console.log("\n== Removed operations ==");
+for (const key of [...before.keys()].filter((k) => !after.has(k)).sort()) console.log(`- ${key}`);
 process.exit(exitCode);

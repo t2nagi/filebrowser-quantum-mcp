@@ -10,11 +10,11 @@ SKILL.md の「進捗の管理」で使う。チェックリストは Multica �
 ### Claude が進める
 - [ ] P0 対象を決める → 対象の版・種類・起点が上に書かれ、GitHub の issue の URL がここにある（beta の版では作らない）
 - [ ] P1 リリースノートを読む → 本 MCP に関わる項目を findings.md に書いた
-- [ ] P2 API の差分を調べる → compare-api.mjs の結果と、quirks.md の各行の判定を findings.md に書いた
+- [ ] P2 API の差分を調べる → compare-api.mjs の結果、quirks.md の各行の判定、新しく増えた API の分類（候補・対象外）を findings.md に書いた
 - [ ] P3 実機で確かめる → 開発環境が <new> で動き、テストの結果（通過・失敗の件数）を findings.md に書いた
 - [ ] P4 直す → lint・typecheck・単体テスト・結合テストがすべて通る
 - [ ] P5 版と互換表を直す → SKILL.md 5 の項目をすべて直し、漏れを探す grep に残りがない
-- [ ] P6 PR を出す → PR の URL（説明に `Closes #<GitHub の issue の番号>` がある）
+- [ ] P6 PR を出す → PR の URL（説明に `Closes #<GitHub の issue の番号>` がある）。新しく増えた API に候補があれば、検討の Multica の issue
 
 ### 人が決める・行う
 - [ ] H1 古い系列（例: 2.1.x）への対応を残すか → 決めたこと

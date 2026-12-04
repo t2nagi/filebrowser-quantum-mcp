@@ -6,6 +6,7 @@ FileBrowser の版ごとに、本 MCP サーバーへの影響を調べた結果
 
 - 本 MCP に影響する変更と、その対応の案
 - 影響がないと判断した変更と、その理由
+- 新しく増えた API と、その分類（候補・対象外。SKILL.md 2.4）
 - 実機で確かめること（確かめたら、結果を書き足す）
 
 ## v2.1.0-stable → v2.2.0-beta（2026-12-04、机上の調査のみ）
@@ -41,6 +42,18 @@ same     ほかの 12 の操作
 | 重複の検索のまとめ方（MIME と拡張子で分ける。大きな候補群を飛ばす処理をやめた。クライアントの切断で 408） | 応答の形は同じ。名前の類似の基準（50%）とインデックス作成中の 503 は変わっていない。結果の内容は変わり得るので、結合テストで確かめる |
 | `GET /api/resources` の字幕の処理（`extractEmbeddedSubtitles` の削除） | MCP は `skipExtendedAttrs` 付き、または `content=true` でしか呼ばない。0 バイトのファイルのプレースホルダの処理も変わっていない |
 | メディア、Office、WOPI、プレビューの追加・変更 | MCP は使わない |
+
+### 新しく増えた API
+
+| API | 分類 | 理由・使い道 |
+|---|---|---|
+| `GET /api/resources/preview/text` | 候補（優先度は低い） | テキスト・Markdown・HTML・コード・RTF の先頭 16KB を返す。`fb_read_file` は `content=true` で全体を読めるので、使い道は「RTF など、今は読めない形式の中身を見る」くらい。読み取りだけで、外に出る・消えることはない。使うならツールか任意の引数の追加で、マイナー版 |
+| `POST /api/share` の `customHash` | 候補（注意が要る） | 共有リンクの URL を自分で決められる。推測しやすい URL を AI が作ると、意図しない人に見られるおそれがある。使うなら、確認画面で URL を見せることと、最小の長さ（サーバーは 16 文字以上）を前提にする。ユーザーに `allowCustomShareURL` が要る |
+| 検索の種類・日付の条件だけの検索（新しい引数ではなく挙動） | 候補 | `fb_search` で `query` も `terms` もなしに、`modifiedAfter` などだけで探せる。今は `query` か `terms` を必須にしている。外すなら任意の引数の扱いの変更で、マイナー版 |
+| `GET/PATCH /api/settings/media` | 対象外 | 管理者向けのメディア設定（design.md §6.7「管理者向け」） |
+| `GET /api/wopi/session` | 対象外 | Office の外部エディタ向け（§6.7「メディアや外部エディタ向け」） |
+| `GET /public/api/resources/preview/text` | 対象外 | 公開共有の API（§6.7「`/public/api/*`」） |
+| `/api/media/transcode/*`、`/api/settings/shadow-regressions*` など（Swagger にないもの） | 対象外 | メディア向けと、beta の間だけの管理者向けの機能 |
 
 ### 実機で確かめること（v2.2.0-stable で）
 
