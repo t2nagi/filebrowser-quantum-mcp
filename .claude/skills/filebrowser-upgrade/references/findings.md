@@ -1,5 +1,12 @@
 # 版ごとの調査の結果
 
+## FileBrowser のリリースの作り方（2026-12-05 に確認）
+
+- リリース専用のブランチはない。開発は `dev/vX.Y.Z` のブランチで行い、`main` へ「Beta/vX.Y.Z」の PR でマージして、`main` のコミットに `vX.Y.Z-beta` の tag を付ける。
+- stable は、それまでの beta のコミットに `-stable` の tag を付け直したもの。例: `v2.1.0-stable` は `v2.1.6-beta` と同じコミット（487e52ab）。そのため、beta → stable のソースの差分は空のことがある。古い系列のパッチ（例: `v2.0.2-stable`）は、別のブランチ（`staging/v2.0.2`）から出たことがある。
+- GitHub の「Latest」は、管理者が stable に付けている（今は `v2.1.0-stable`）。beta も `isPrerelease` は `false`。
+- Docker のタグ: `latest` と `stable` は最新の stable と同じイメージ、`beta` は最新の beta と同じイメージ。どれも動くタグなので、開発環境とテストでは版の番号の付いたタグを使う。
+
 FileBrowser の版ごとに、本 MCP サーバーへの影響を調べた結果。新しい調査は**上に**足す。次に対応するときは、いちばん上の節から始める。
 
 各節に書くこと:

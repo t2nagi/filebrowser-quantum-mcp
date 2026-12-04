@@ -42,7 +42,7 @@ git config user.name; git config user.email   # コミットの作成者
 「FileBrowser の新しい版を監視して」と頼まれたとき（Multica の autopilot が毎日頼む）は、次だけを行い、新しい版の対応は、作った issue の中で行う。
 
 1. FileBrowser のリリースを確かめる: `gh release list -R gtsteffaniak/filebrowser -L 20 --json tagName,isPrerelease,isDraft,publishedAt`
-2. 対象を決める: draft でなく、版の番号が findings.md のいちばん上の節の版（調べ済みの最新の版）より新しいもの。番号が同じなら、`-stable` は `-beta` より新しいとみなす。
+2. 対象を決める: draft でなく、版の番号が findings.md のいちばん上の節の版（調べ済みの最新の版）より新しいもの。番号が同じなら、`-stable` は `-beta` より新しいとみなす。stable か beta かは tag の名前（`-stable` / `-beta`）で決める。GitHub の `isPrerelease` は beta でも `false` なので使わない。
 3. 対象ごとに（古い順に）、Multica の issue があるかを確かめる（`$MC issue search "<tag>" --include-closed`。プロジェクト filebrowser-quantum-mcp で、タイトルにその tag があるもの）。
    - ある: 担当がいなくて `backlog` なら、担当を自分にして `todo` にする（それで対応が始まる）。それ以外は何もしない。
    - ない: issue を作る。タイトルは stable とパッチ版なら「FileBrowser Quantum <tag> 対応」、beta なら「FileBrowser Quantum <tag> の調査」。プロジェクト filebrowser-quantum-mcp、担当は自分（`--assignee-id "$MULTICA_AGENT_ID"`）、状態 `todo`、説明はリリースノートへのリンクと、チェックリスト（references/checklist.md）。作ると、その issue で本スキルが P0 から動く。
@@ -179,7 +179,7 @@ P2 の終わりに、次を行う。beta の版では、ここまで行って終
 
 開発環境は docker compose（`docs/development.md`）。FileBrowser のイメージは `.env` の `FILEBROWSER_IMAGE` で差し替える。
 
-1. Docker Hub でタグを確かめる（`-slim` は版によって出ていない）。
+1. Docker Hub でタグを確かめる（`-slim` は版によって出ていない）。`latest`・`stable`・`beta` のタグは、新しい版が出ると指す先が変わるので使わず、版の番号の付いたタグ（例: `2.2.0-stable`）を使う。
 
    ```bash
    curl -s 'https://hub.docker.com/v2/repositories/gtstef/filebrowser/tags?page_size=50&name=<new から v を除いたもの>' | grep -o '"name":"[^"]*"'
