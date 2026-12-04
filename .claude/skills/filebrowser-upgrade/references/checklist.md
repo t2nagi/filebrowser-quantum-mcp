@@ -1,6 +1,6 @@
 # 進捗のチェックリスト（ひな形）
 
-SKILL.md の「進捗の管理」で使う。`<new>` などは埋めてから使う。各項目の右の「→」は、終わったと言える条件。終わったら `[x]` にし、条件の結果（件数、URL など）を「→」のあとに書き足す。
+SKILL.md の「進捗の管理」で使う。チェックリストは Multica の issue の説明文にだけ置く。`<new>` などは埋めてから使う。各項目の右の「→」は、終わったと言える条件。終わったら `[x]` にし、条件の結果（件数、URL など）を「→」のあとに書き足す。
 
 ```markdown
 ## 進捗（filebrowser-upgrade）
@@ -8,13 +8,13 @@ SKILL.md の「進捗の管理」で使う。`<new>` などは埋めてから使
 対象: <new>（<stable / beta / パッチ>）、差分の起点: <base>、今の対応: <old>
 
 ### Claude が進める
-- [ ] P0 対象を決める → 対象の版・種類・起点が上に書かれている
+- [ ] P0 対象を決める → 対象の版・種類・起点が上に書かれ、GitHub の issue の URL がここにある（beta の版では作らない）
 - [ ] P1 リリースノートを読む → 本 MCP に関わる項目を findings.md に書いた
 - [ ] P2 API の差分を調べる → compare-api.mjs の結果と、quirks.md の各行の判定を findings.md に書いた
 - [ ] P3 実機で確かめる → 開発環境が <new> で動き、テストの結果（通過・失敗の件数）を findings.md に書いた
 - [ ] P4 直す → lint・typecheck・単体テスト・結合テストがすべて通る
 - [ ] P5 版と互換表を直す → SKILL.md 5 の項目をすべて直し、漏れを探す grep に残りがない
-- [ ] P6 PR を出す → PR の URL
+- [ ] P6 PR を出す → PR の URL（説明に `Closes #<GitHub の issue の番号>` がある）
 
 ### 人が決める・行う
 - [ ] H1 古い系列（例: 2.1.x）への対応を残すか → 決めたこと
@@ -26,4 +26,23 @@ SKILL.md の「進捗の管理」で使う。`<new>` などは埋めてから使
 
 beta の版では、P0〜P3 だけを使い、P3 は「実機で確かめた場合だけ」とする。H の項目は使わない。
 
-パッチ版で、テストが通り直すものがない場合は、P4 を「直すものなし」として `[x]` にし、P5 は README の互換表の「確認済み」に足すだけにする。
+パッチ版で、テストが通り、直すものがない場合は、P4 を「直すものなし」として `[x]` にし、P5 は README の互換表の「確認済み」に足すだけにする。
+
+## GitHub の issue（ひな形）
+
+SKILL.md の「GitHub の issue」で使う。リポジトリは public なので英語で書き、Multica の URL や issue の番号、進捗のチェックリストは書かない。ラベルは `enhancement`。
+
+タイトル: `Support FileBrowser Quantum <new>`
+
+```markdown
+FileBrowser Quantum [<new>](https://github.com/gtsteffaniak/filebrowser/releases/tag/<new>) has been released. This issue tracks support for it in filebrowser-quantum-mcp.
+
+- Currently supported: <old> (`filebrowserCompat`: `<今の範囲>`)
+- Planned: test against <new>, fix what changed, and update the compatibility table
+
+Known changes that affect this server (from the pre-release investigation):
+
+- <findings.md から、利用者に関わるものを 1 行ずつ。なければ「None so far」>
+
+The pull request that adds support will close this issue.
+```

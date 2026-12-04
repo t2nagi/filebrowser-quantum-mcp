@@ -13,13 +13,27 @@ description: FileBrowser Quantum の新しい版（例: v2.2.0-stable）に本 M
 
 作業は P0〜P6（Claude が進める）と H1〜H5（人が決める・行う）に分け、チェックリストで進捗を見えるようにする。ひな形は [references/checklist.md](references/checklist.md)。下の各節の見出しの P の番号が、チェックリストの項目に対応する。
 
-1. **始めるとき**: ひな形の `<new>` などを埋めて、チェックリストを置く。置き場所は次のとおり。
-   - **Multica の issue から動いているとき**: issue の説明文の末尾に足す（`multica issue update` で説明文全体を書き換えず、`multica issue edit-description` で足す）。説明文にチェックリストがもうあれば、それを使う。issue の状態は `in_progress` にする。
-   - **それ以外**（手元の Claude Code）: P0〜P6 を Claude Code のタスクの一覧に入れる。P6 で、チェックリストを PR の説明に入れる。
-2. **項目が終わるたび**: すぐに `[x]` にし、終わったと言える条件の結果（件数、URL など）を「→」のあとに書き足す。issue では `multica issue edit-description <id> --old "- [ ] P2 …（行の全体）" --new "- [x] P2 … → 結果"` で 1 行ずつ直す。進捗のためだけのコメントは書かない。
+**進捗は Multica の issue だけで管理する。** GitHub の issue、PR の説明、Claude Code のタスクの一覧には、チェックリストを置かない。
+
+1. **始めるとき**: Multica の issue を決める。
+   - **Multica の issue から動いているとき**: その issue を使う。
+   - **それ以外**（手元の Claude Code で頼まれたなど）: プロジェクト filebrowser-quantum-mcp に Multica の issue を作り（`multica issue create --project <id> --description-file <file>`）、それを使う。`multica` の CLI が使えないときは、ここで止めて、そう伝える。
+
+   ひな形の `<new>` などを埋めて、issue の説明文の末尾にチェックリストを足す（`multica issue update` で説明文全体を書き換えず、`multica issue edit-description` で足す）。説明文にチェックリストがもうあれば、それを使う。issue の状態は `in_progress` にする。
+2. **項目が終わるたび**: すぐに `[x]` にし、終わったと言える条件の結果（件数、URL など）を「→」のあとに書き足す。`multica issue edit-description <id> --old "- [ ] P2 …（行の全体）" --new "- [x] P2 … → 結果"` で 1 行ずつ直す。進捗のためだけのコメントは書かない。
 3. **人の判断がないと先へ進めないとき**（互換性のない変更が要る、実機で確かめられないなど）: チェックリストの今の項目に、何を決めてほしいかを書き足す。既定の値がある判断（H1 など）では止まらず、既定で進めて PR で確かめる。issue は `blocked` にし、決めてほしいことをコメントに書く。
 4. **途中から再開するとき**: チェックリストを読み、最初の `[ ]` の項目から始める。`[x]` の項目は、結果が findings.md などに残っていればやり直さない。
 5. **P6 が終わったら**: issue を `in_review` にする。H の項目は人が `[x]` にする（頼まれれば Claude が直す）。
+
+## GitHub の issue
+
+**新しい版への対応を行うとき（stable の版とパッチ版）だけ**、GitHub に issue を 1 件作る。利用者に、対応を進めていることを知らせるため。beta の版の調査では作らない。
+
+- 作るのは P0 の最後。先に `gh issue list -R t2nagi/filebrowser-quantum-mcp --state all --search "<new> in:title"` で同じ版の issue がないか確かめ、あればそれを使う。
+- 中身は英語で、[references/checklist.md](references/checklist.md) の「GitHub の issue（ひな形）」に従う。**進捗のチェックリストは書かない**（進捗は Multica だけ）。Multica の URL や issue の番号も書かない（リポジトリは public で、Multica は外から見えない）。
+- 作った issue の URL は、Multica の issue のチェックリストの P0 の「→」のあとに書く。
+- P6 の PR の説明に `Closes #<番号>` を書き、マージで閉じるようにする。
+- 途中で対応をやめたときは、理由を 1 行書いて閉じる（`gh issue close <番号> --reason "not planned" --comment "<理由>"`）。
 
 ## 0. 調べる対象を決める（P0）
 
@@ -35,6 +49,8 @@ description: FileBrowser Quantum の新しい版（例: v2.2.0-stable）に本 M
    - **stable の版**（`-stable`）: 1〜6 をすべて行う。
    - **beta の版**（`-beta`）: 1〜3 だけを行い、結果を findings.md に残して終える。実装とリリースはしない（release.md 0.3: 対応は stable だけ）。
    - **パッチ版**（例: v2.2.1-stable）: release.md 0.4 の表に従う。確認で問題がなければ、README の互換表の「確認済み」に足すだけ。
+
+5. stable の版とパッチ版では、GitHub の issue を作る（「GitHub の issue」の節）。
 
 以下、`<old>` は今対応している版のタグ（例: `v2.1.0-stable`）、`<base>` は差分の起点（findings.md に前の調査があればその版、なければ `<old>`）、`<new>` は新しい版のタグ。
 
@@ -153,7 +169,7 @@ grep -rn -E '2\.1\.0|2\.1\.x|v2\.1' --include='*.md' --include='*.json' --includ
    - 直したこと、直さなかったこととその理由
    - 実機で確かめた版とテストの結果
    - 人が決めること（下の節）のうち、今回当てはまるもの
-   - チェックリスト（P0〜P6 は `[x]`、H1〜H5 は `[ ]` のまま）
+   - `Closes #<GitHub の issue の番号>`
 3. ここで止める。マージ、タグの push、npm の公開の承認は、人の指示を待つ。
 
 ## 人が決めること（ここでは止まって聞く）
