@@ -31,6 +31,44 @@ same     ほかの 12 の操作
 追加のパス: /api/resources/preview/text、/api/settings/media、/api/wopi/session ほか。削除はなし
 ```
 
+### リリースノート（P1、2026-12-05 のスキルのテストで追加）
+
+対象は v2.2.0-beta だけ（v2.1.0-stable の後に出た版はこれだけ）。本 MCP が使う機能に関わる項目:
+
+- 「Listings now are cached (with a cap) allowing a more responsive navigation between folders (#3193).」→ 一覧のキャッシュ。書き込みの直後の一覧（衝突の判定、§6.2.2 の手順 4）が古いままにならないかを、ソースと実機で確かめる。
+- 「Type, file, and date filters can run without a search term. There is no minimum query length; results are capped at 5,000 (#3445).」→ 検索（下の表）。
+- 「Quick search results use natural ordering.」→ 本 MCP は常に `limit` を送り quick search を使わないので、影響なし。
+- 「Optional FTS5 trigram index … `server.indexSqlConfig.fts5: true` (default `false`)」→ 既定は無効。有効なサーバーでは検索の結果が変わり得る（任意の設定なので、互換表の対象外）。
+- 「Specify custom share URI is possible … `allowCustomShareURL` …」→ 共有リンク（下の表）。
+
+### 変更の分類（P2 の 2.4、2026-12-05 のスキルのテストで追加）
+
+ソースの差分はサブエージェント（sonnet）で読み、「変わった」「分からない」の行はメインで確かめた。「分からない」の行（`skipExtendedAttrs` と `content`、検索の結果のパス、copy / move / rename、`POST` の 409）は、差分の対象のファイルに変更がなく、P3 の結合テストで確かめる。リリースノートの「一覧のキャッシュ（#3193）」は、フロントエンド（`frontend/src/composables/useListing*`）の変更で、サーバーの一覧の API にキャッシュは入っていない（`backend` の差分にない）。
+
+| API | 種類 | 本 MCP への影響 | 対応 |
+|---|---|---|---|
+| `GET /api/tools/search`: 最小文字数の検査の削除 | 変更 | 短い語が `invalid_argument` にならず、結果が返る。結合テスト「minimum query length」が落ちる | 自動（P4: テストを直す） |
+| `GET /api/tools/search`: 15 秒のタイムアウト | 変更 | タイムアウトすると、エラーではなく空か途中までの結果が返る | 自動（P4: `fb_search` の説明文と design.md に注意書き） |
+| `GET /api/tools/search`: `limit` の上限 5000 | 変更 | MCP の `limit` は最大 1000 | なし |
+| `GET /api/share/list`: `hash` に別名が入ることがある | 変更 | MCP は `hash` を中身を見ない識別子として扱い、削除は別名でも通る | なし |
+| `POST /api/share`: `extractEmbeddedSubtitles` の削除 | 変更 | MCP は送らない | なし |
+| `GET /api/users?username=self`: 項目の追加、`darkMode` の型 | 変更 | MCP は `username`・`permissions`・`scopes` だけを読む | なし |
+| `POST /api/share` の `customHash`、`GET /api/resources/preview/text`、種類・日付だけの検索 | 追加 | — | 確認（2.5） |
+| `/api/settings/media`、`/api/wopi/session`、`/public/api/resources/preview/text` | 追加 | — | 確認（2.5。推奨は対象外） |
+| `POST /api/users`、`PATCH /api/users` | 影響なし | MCP は使わない | 知らせるだけ |
+
+**破壊的なもの: なし。** quirks.md の「安全」（●）の行は、どれも変わっていない（共有リンクの `share not found` の 400 と、`share/list` の扱いも同じ）。削除された操作もない。
+
+### 実機での確認（P3、2026-12-05 のスキルのテスト）
+
+| FileBrowser | lint・型検査 | 単体テスト | 結合テスト |
+|---|---|---|---|
+| v2.2.0-beta（`gtstef/filebrowser:2.2.0-beta`） | 通過 | 135 / 135 | 修正前: 53 / 54（「minimum query length」が予想どおり失敗）。修正後: 54 / 54 |
+| v2.1.0-stable（`gtstef/filebrowser:2.1.0-stable-slim`） | — | — | 修正後: 54 / 54 |
+
+- 0 バイトのファイル、`skipExtendedAttrs` と `content`、検索の結果のパス、copy / move / rename、`POST` の 409、archive、一括の削除、共有リンクは、どちらの版でも結合テストが通った（P2 で「分からない」とした行も含む）。
+- 起動のログの警告は、キャッシュの空き容量とハードウェアのエンコードのもので、本 MCP には関係しない。
+
 ### 影響があるもの
 
 | 変更 | 影響 | 対応の案 |

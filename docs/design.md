@@ -2,7 +2,7 @@
 
 > **ステータス: 0.1.0 を公開。** 17 ツールすべてを `src/` に実装し、テストしている。npm（`@t2nagi/filebrowser-quantum-mcp`）と ghcr.io（`ghcr.io/t2nagi/filebrowser-quantum-mcp`）に公開し、CI で検査している（§8.2、§11）。未実装の項目は §12.1。
 > 利用者向けの説明は [README.md](../README.md)、開発環境と実サーバーで確かめた API の挙動は [development.md](development.md) を参照してください。
-> 本書の印の意味: 「【実機】」は開発環境の FileBrowser Quantum v2.1.0-stable で確かめた挙動、「【SDK で確認】」は `@modelcontextprotocol/sdk` 1.32.2 のコードと型で確かめたこと、「【Swagger で確認】」は API 仕様で確かめたこと。
+> 本書の印の意味: 「【実機】」は開発環境の FileBrowser Quantum v2.1.0-stable で確かめた挙動（v2.2.0-beta でも結合テストで確かめた。版で違うものは版を書く）、「【SDK で確認】」は `@modelcontextprotocol/sdk` 1.32.2 のコードと型で確かめたこと、「【Swagger で確認】」は API 仕様で確かめたこと。
 > 本書は実装に合わせて書いている。設計にあって、まだ実装していないものは §12.1 にまとめる。
 
 ---
@@ -11,11 +11,11 @@
 
 | 項目 | 内容 |
 |---|---|
-| 対象 | FileBrowser Quantum **v2.1.0-stable** |
-| API 仕様 | [api/swagger-v2.1.0-stable.json](api/swagger-v2.1.0-stable.json)（Swagger 2.0、62 パス／83 操作） |
+| 対象 | FileBrowser Quantum **v2.1.0-stable**、**v2.2.0-beta** |
+| API 仕様 | [api/swagger-v2.1.0-stable.json](api/swagger-v2.1.0-stable.json)（Swagger 2.0、62 パス／83 操作）、[api/swagger-v2.2.0-beta.json](api/swagger-v2.2.0-beta.json)（66 パス／88 操作） |
 
 - ツールは上記の仕様に含まれる API だけを使う。
-- GitHub の main ブランチには v2.1.0-stable 以降の変更が入っているが、使わない（`/api/resources/preview/text`、`/api/settings/media`、`/api/wopi/session`、共有リンクの `customHash` など）。
+- v2.2.0-beta で増えた API（`/api/resources/preview/text`、`/api/settings/media`、`/api/wopi/session`、共有リンクの `customHash` など）は使わない。使うかは、版ごとの確認で決める（`.claude/skills/filebrowser-upgrade/references/findings.md`）。
 - ドキュメント（[API Reference](https://filebrowserquantum.com/en/docs/reference/api/)）の `/api/search` や `/api/shares` は誤りで、Swagger の `/api/tools/search` と `/api/share` が正しい。
 - **Swagger と実際の挙動はずれることがある**。たとえば `GET /api/resources` の 200 のスキーマには `content` がないが、実際には返る。型は Swagger から自動生成せず、実際のレスポンスに合わせて手書きする（§2）。
 
@@ -109,7 +109,7 @@ Dockerfile                 # 配布用イメージ（§11.1）
 
 | 項目 | 決めたこと |
 |---|---|
-| パッケージ | `package.json` は `"name": "@t2nagi/filebrowser-quantum-mcp"`、`"type": "module"`、`"bin": { "filebrowser-quantum-mcp": "dist/index.js" }`、`"engines": { "node": ">=24" }`、`"files": ["dist", "LICENSE", "NOTICE", "README.md", "README.ja.md"]`、`"license": "Apache-2.0"`、`"filebrowserCompat": ">=2.1.0 <2.2.0"` |
+| パッケージ | `package.json` は `"name": "@t2nagi/filebrowser-quantum-mcp"`、`"type": "module"`、`"bin": { "filebrowser-quantum-mcp": "dist/index.js" }`、`"engines": { "node": ">=24" }`、`"files": ["dist", "LICENSE", "NOTICE", "README.md", "README.ja.md"]`、`"license": "Apache-2.0"`、`"filebrowserCompat": ">=2.1.0 <2.3.0"` |
 | TypeScript | `tsconfig.json` は `"module": "NodeNext"`、`"moduleResolution": "NodeNext"`、`"target": "ES2023"`、`"lib": ["ES2023"]`（DOM の型を混ぜない）、`"types": ["node"]`、`"strict": true`、`"noUncheckedIndexedAccess": true`、`"noImplicitOverride": true`、`"rootDir": "src"`、`"outDir": "dist"`、`"declaration": false`（ライブラリとしては配らないため）。テストの型チェック用に `tsconfig.test.json`（`src` と `test` を含め、`noEmit`）を別に置く |
 | npm の scripts | `build`（`tsc -p tsconfig.json`）、`typecheck`（`tsc --noEmit -p tsconfig.test.json`）、`lint`（`biome check src test`）、`format`（`biome format --write src test`）、`test`（`vitest run test/unit test/mcp`）、`test:integration`（`vitest run test/integration --no-file-parallelism`） |
 | ビルド | `tsc` だけで `dist/` に出力する（バンドラーは使わない）。`#!/usr/bin/env node` は `src/index.ts` の先頭に書く（`tsc` がそのまま `dist/index.js` に残す） |
@@ -965,6 +965,8 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
   - 結果のパスは `/` を補い、末尾の `/` を取り、`scope` を指定した場合はスコープのパスを前に付けて絶対パスにする（§2、§5.2）。指定していないソースの結果は捨てる。
   - `truncated` は、捨てる前のサーバーの件数が `limit` に達したかで決める。
   - `limit` はサーバー設定 `searchResultsLimit`（既定 1000）で黙って切られる。サーバーの設定が `limit` より小さいと、`truncated` が `false` でも結果が欠けていることがある。説明文に書く。
+  - 【ソースで確認】v2.2 からは、サーバーの検索に 15 秒のタイムアウトがある。超えると、エラーではなく空か途中までの結果が 200 で返り、MCP からは「0 件」と区別できない。説明文に書く。v2.2 からは `limit` にも 5000 の上限があるが、MCP の `limit` は最大 1000 なので影響しない。
+  - v2.2 からは、サーバーが語の最小文字数を検査しない（v2.1 では短い語は 400 → `invalid_argument`）。MCP 側でも検査しない（サーバーの設定に任せる）。
   - 一覧に出ないファイル（隠しファイル、除外ルール）は見つからない。【実機】書き込み直後のファイルは見つかる。
   - 【実機】ユーザーのスコープがソースのルート以外でも、結果のパスはユーザーのスコープからの相対パスで、そのまま `fb_get_info` などに渡せる（§12.2）。
 
