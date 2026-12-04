@@ -40,7 +40,7 @@ services:
         condition: service_healthy
 
   # FileBrowser Quantum pinned to the supported version, for manual and integration tests.
-  # Set FILEBROWSER_IMAGE in .env to try a new version (docs/filebrowser-upgrade.md §3.1).
+  # Set FILEBROWSER_IMAGE in .env to try a new version (.claude/skills/filebrowser-upgrade).
   filebrowser:
     image: ${FILEBROWSER_IMAGE:-gtstef/filebrowser:2.1.0-stable-slim}
     environment:

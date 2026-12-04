@@ -28,7 +28,6 @@ host (macOS)
 | `dev/fixtures/` | ソース `fixtures` の中身。テストが参照するので変更は慎重に |
 | `dev/scripts/lib.sh` | 開発用スクリプトの共通処理。パスワードやトークンはコマンドライン引数ではなく一時ファイル経由で curl に渡し、失敗時は HTTP ステータスだけを出す |
 | `dev/scripts/create-token.sh` | テスト用 FileBrowser で admin の API トークンを作り、`.env` の `FILEBROWSER_ADMIN_TOKEN` に保存する（テストの準備と後片付けだけに使う） |
-| `dev/scripts/compare-api.mjs` | FileBrowser の 2 つの版の Swagger を比べ、`src/client/api.ts` が使う操作の差分を出す（[filebrowser-upgrade.md](filebrowser-upgrade.md) §2.2） |
 | `dev/scripts/create-test-user.sh` | 管理者ではないテスト用ユーザー `mcp-tester` と `mcp-limited` を作り直し、それぞれのトークンを `.env` の `FILEBROWSER_TOKEN` と `FILEBROWSER_LIMITED_TOKEN` に保存する |
 | `.devcontainer/devcontainer.json` | Dev Container 用の設定（任意） |
 | `.env.example` | `.env` のひな形 |

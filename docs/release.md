@@ -55,7 +55,7 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 
 ### 0.4 FileBrowser が新しい版を出したとき
 
-調べ方と確かめ方の手順は [filebrowser-upgrade.md](filebrowser-upgrade.md) にある。
+調べ方・確かめ方・直す箇所は、Claude Code のスキル [filebrowser-upgrade](../.claude/skills/filebrowser-upgrade/SKILL.md) にまとめてある。Claude Code で「FileBrowser の新しい版に対応して」と頼むと、この手順で PR の作成まで進む。前に調べた版の結果は [findings.md](../.claude/skills/filebrowser-upgrade/references/findings.md) にある。
 
 | FileBrowser の変化 | 行うこと | こちらの版 |
 |---|---|---|

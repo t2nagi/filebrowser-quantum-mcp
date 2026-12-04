@@ -2,22 +2,25 @@
 // Compares two FileBrowser Quantum Swagger files, focusing on the operations this MCP server calls.
 // The operations are read from src/client/api.ts, so the list never drifts from the code.
 //
-//   node dev/scripts/compare-api.mjs docs/api/swagger-v2.1.0-stable.json docs/api/swagger-v2.2.0-stable.json
+//   node .claude/skills/filebrowser-upgrade/scripts/compare-api.mjs docs/api/swagger-v2.1.0-stable.json docs/api/swagger-v2.2.0-stable.json
 //
 // Exit code: 0 = no difference in the operations used, 1 = some used operation changed,
 // 2 = some used operation is missing from the new file, 64 = bad arguments.
 // Swagger only describes the declared API. Behavior changes (status codes, quirks marked
-// 【実機】 in docs/design.md) are not visible here; see docs/filebrowser-upgrade.md §3.
+// 【実機】 in docs/design.md) are not visible here; see ../references/quirks.md.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// This file is .claude/skills/filebrowser-upgrade/scripts/compare-api.mjs.
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 
 const [oldFile, newFile] = process.argv.slice(2);
 if (!oldFile || !newFile) {
-  console.error("usage: node dev/scripts/compare-api.mjs <old-swagger.json> <new-swagger.json>");
+  console.error(
+    "usage: node .claude/skills/filebrowser-upgrade/scripts/compare-api.mjs <old-swagger.json> <new-swagger.json>",
+  );
   process.exit(64);
 }
 const oldSpec = JSON.parse(readFileSync(oldFile, "utf8"));
