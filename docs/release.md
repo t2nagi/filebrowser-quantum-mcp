@@ -133,6 +133,12 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
    - **npm からインストールしたときの大きさ**: まっさらな環境で `npm install --ignore-scripts @t2nagi/filebrowser-quantum-mcp@0.1.0` を実行し、数十 MB に収まり、`typescript`・`vitest`・`@biomejs/biome` が入っていないこと（手元のファイルからのインストールでは確かめられない）。
    - `npm audit signatures` で、署名と provenance を検証できる。
    - README の `cosign verify` のコマンドが通る。
+   - 正式版では、イメージの `latest` と `stable` が、出した版と同じ digest を指している（3 つの行が同じ digest になる）。
+
+     ```bash
+     for t in 0.1.0 latest stable; do echo "$t $(docker buildx imagetools inspect ghcr.io/t2nagi/filebrowser-quantum-mcp:$t --format '{{.Manifest.Digest}}')"; done
+     ```
+
    - `npx -y @t2nagi/filebrowser-quantum-mcp@0.1.0` と `docker run -i --rm ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0` が、設定なしで「`FILEBROWSER_URL is required`」と出して終わる。
 7. 下書きの GitHub Release の変更点を整えて、公開する。
 8. 次の開発用に `version` を `0.1.1-dev` などに上げてコミットする。
@@ -142,4 +148,8 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 - テストの段階で失敗したら、何も公開されていない。直して、タグを付け直す（`git tag -d v0.1.0`、`git push origin :refs/tags/v0.1.0` のあと、もう一度付ける）。
 - npm だけ、またはイメージだけ公開された場合: npm の同じ版は二度と公開できない。版を上げて出し直す。公開済みの版は `npm deprecate` で印を付ける（72 時間以内なら `npm unpublish` もできるが、使っている人がいれば壊れるので避ける）。
 - npm のジョブだけが失敗した場合（イメージは公開済み）: 原因を直して、Actions の実行のページで「Re-run failed jobs」を押す。新しいタグは要らない。
+- **古い系列のパッチ版を出す場合**（例: `0.2.0` のあとに `0.1.2`）: 正式版なので、イメージの `latest`・`stable` と npm の dist-tag `latest` が、古い版（`0.1.2`）に移ってしまう。リリースが終わったら、最新の版に戻す（npm は 2 要素認証が必要なので、手元で行う）。
+  - イメージ: `docker buildx imagetools create -t ghcr.io/t2nagi/filebrowser-quantum-mcp:latest -t ghcr.io/t2nagi/filebrowser-quantum-mcp:stable ghcr.io/t2nagi/filebrowser-quantum-mcp:<最新の版>`（digest は変わらないので、cosign の署名もそのまま使える）
+  - npm: `npm dist-tag add @t2nagi/filebrowser-quantum-mcp@<最新の版> latest`
+  - 戻したら、2 章の 6 の digest の確認を、最新の版でやり直す。
 - 問題のある版を出してしまった場合: 版を上げて出し直したあと、古い版を `npm deprecate @t2nagi/filebrowser-quantum-mcp@<版> "<理由と、代わりに使う版>"` で非推奨にする。`latest` がその版を指していたら、`npm dist-tag add @t2nagi/filebrowser-quantum-mcp@<新しい版> latest` で移す（どちらも 2 要素認証が必要なので、手元で行う）。
