@@ -6,7 +6,7 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 
 1. タグと `package.json` の `version` が一致するかを確かめ、lint・型検査・単体テスト・ビルドを実行する。
 2. npm: `npm shrinkwrap` で依存を固定し、`.github/scripts/prod-shrinkwrap.mjs` で開発用の依存を取り除いてから、`npm stage publish` で provenance 付きの**公開の候補**を置く（開発用の依存が残ると、利用者のところに Biome・Vitest などまで入る）。認証は Trusted Publishing（OIDC）で、トークンは使わない。版に `-`（`0.2.0-rc.1` など）があれば dist-tag は `next`、なければ `latest`（dist-tag は候補を置くときに決まり、あとから変えられない）。
-3. ghcr.io: `linux/amd64` と `linux/arm64` のイメージを SBOM と provenance 付きで push し、digest に cosign（キーレス）で署名する。タグは `0.1.0`・`0.1`・`latest`（プレリリースは自身の版のタグだけ）。
+3. ghcr.io: `linux/amd64` と `linux/arm64` のイメージを SBOM と provenance 付きで push し、digest に cosign（キーレス）で署名する。タグは `0.1.0`・`0.1`・`latest`・`stable`（プレリリースは自身の版のタグだけ）。`latest` と `stable` は、FileBrowser Quantum のイメージと同じく、どちらも最新の正式版を指す。
 4. GitHub Release を**下書き**で作る（変更点は自動生成）。npm の承認のあとに、手で整えて公開する。
 
 ---
@@ -22,7 +22,7 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 |---|---|---|---|
 | 開発中 | `0.1.1-dev` | `main` の普段の状態。公開しない | なし |
 | プレリリース | `0.1.0-rc.1` | 公開前の試し | npm: `next` / Docker: その版のタグだけ |
-| 正式版 | `0.1.0` | 通常のリリース | npm: `latest` / Docker: `0.1.0`・`0.1`・`latest` |
+| 正式版 | `0.1.0` | 通常のリリース | npm: `latest` / Docker: `0.1.0`・`0.1`・`latest`・`stable` |
 
 順序は `0.1.0-dev` < `0.1.0-rc.1` < `0.1.0-rc.2` < `0.1.0`（semver の規則）。
 
