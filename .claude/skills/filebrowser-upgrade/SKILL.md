@@ -51,7 +51,7 @@ git config user.name; git config user.email   # コミットの作成者
 - **任せないもの**: 2.4 の分類（破壊的か、安全に関わるか）、P4 の修正、P5・P6、人とのやり取り（Multica や会話）。判断を誤ると、確認なしの上書き・削除につながるため。grep や compare-api.mjs のような小さな作業も、任せると指示と要約の分だけ高くつくので、メインで行う。
 - **指示に書くこと**: サブエージェントは何も知らない状態で始まるので、リポジトリのパス、`<base>`・`<new>`・`<作業フォルダ>`、読むファイル、返す形式（上の表）を書く。「ファイルを変更しない」「コミット・push・Multica への書き込みをしない」も書く。P2 では quirks.md の表を渡す。
 - **確かめ直す**: サブエージェントの結果は要約なので、細部が落ちることがある。P2 で「変わった」「分からない」となった行と、P3 で落ちたテストは、メインが該当の差分やログを自分で読んで確かめてから、2.4 の分類と P4 に進む。
-- **待つ**: サブエージェントは、結果を待つ形（フォアグラウンド）で動かす。Multica のタスクは、メインが終わった時点で終わるので、裏で動かしたままにしない。
+- **待つ**: 互いに関係しない作業（P1 と P2 のソースの差分など）は、サブエージェントを同時に動かしてよい。その間、メインは重ならない作業（2.1 の Swagger の比較など）を進める。ただし、すべての結果を受け取るまで終えない。Multica のタスクは、メインが終わった時点で終わるので、サブエージェントを動かしたまま終えない。
 - Agent ツールが使えない環境では、メインで行い、下の方法で出力を小さくする。
 
 **出力を小さくする**（サブエージェントの中でも、メインでも）:
@@ -59,14 +59,14 @@ git config user.name; git config user.email   # コミットの作成者
 - 差分は、先に `git diff --stat` で全体を見て、必要なファイルだけを `git diff <base> <new> -- <ファイル>` で読む。
 - リリースノートは、1 つの版ずつ `gh release view <tag> -R gtsteffaniak/filebrowser` で読む。
 - テストは、失敗だけが目立つ形で実行する（`npm run test:integration -- --reporter=dot`）。落ちたテストだけを、あとで `-t "<テストの名前>"` で詳しく実行する。
-- ログは、`docker compose logs --tail 200 filebrowser` のように行数を絞り、警告とエラーを探す（`| grep -i -E 'warn|error'`）。
+- ログは、`$P logs --tail 200 filebrowser`（P3 の `$P`）のように行数を絞り、警告とエラーを探す（`| grep -i -E 'warn|error'`）。
 
 ## 監視（新しい版が出たかを確かめる）
 
 「FileBrowser の新しい版を監視して」「新しい版が出ていないか確かめて」と頼まれたときは、次だけを行い、新しい版の対応は、作った issue の中で行う。**CLI で頼まれたときは、1 と 2 だけを行い、新しい版があれば会話で伝える**（issue は作らない。続けて対応するかを聞く）。
 
 1. FileBrowser のリリースを確かめる: `gh release list -R gtsteffaniak/filebrowser -L 20 --json tagName,isPrerelease,isDraft,publishedAt`
-2. 対象を決める: draft でなく、版の番号が findings.md のいちばん上の節の版（調べ済みの最新の版）より新しいもの。番号が同じなら、`-stable` は `-beta` より新しいとみなす。stable か beta かは tag の名前（`-stable` / `-beta`）で決める。GitHub の `isPrerelease` は beta でも `false` なので使わない。
+2. 対象を決める: draft でなく、版の番号が、findings.md の版の節（見出しが `## v` で始まる節）のうち、いちばん上の節の新しいほうの版（調べ済みの最新の版）より新しいもの。番号が同じなら、`-stable` は `-beta` より新しいとみなす。stable か beta かは tag の名前（`-stable` / `-beta`）で決める。GitHub の `isPrerelease` は beta でも `false` なので使わない。
 3. 対象ごとに（古い順に）、Multica の issue があるかを確かめる（`$MC issue search "<tag>" --include-closed`。プロジェクト filebrowser-quantum-mcp で、タイトルにその tag があるもの）。
    - ある: 担当がいなくて `backlog` なら、担当を自分にして `todo` にする（それで対応が始まる）。それ以外は何もしない。
    - ない: issue を作る。タイトルは stable とパッチ版なら「FileBrowser Quantum <tag> 対応」、beta なら「FileBrowser Quantum <tag> の調査」。プロジェクト filebrowser-quantum-mcp、担当は自分（`--assignee-id "$MULTICA_AGENT_ID"`）、状態 `todo`、説明はリリースノートへのリンクと、チェックリスト（references/checklist.md）。作ると、その issue で本スキルが P0 から動く。
@@ -186,7 +186,7 @@ FileBrowser の API の変更（2.1 の Swagger、2.2 のソース、1 のリリ
 
 P2 の終わりに、次を行う。beta の版では、ここまで行って終える（自動の対応は stable が出てから行う）。**CLI のときは**、1 の中身を会話で伝え、2 の追加ごとの確認も会話で聞く（Multica の issue は作らない）。答えは findings.md の「新しく増えた API」の表に書き、対応すると決まったものは、対応の PR のあとに別のブランチと PR で実装する。
 
-1. **依頼者に知らせる**: Multica の issue にコメントを書き、issue の依頼者にメンションで知らせる。依頼者は `$MC issue get <id> --output json` の `requester_id`（`requester_type` が `member` のとき）。名前は `$MC workspace member list --output json` で引き、`[@名前](mention://member/<requester_id>)` と書く。依頼者が member でなければ、メンションは付けない。名前と ID は、このリポジトリ（public）のファイルには書かない。コメントの中身:
+1. **依頼者に知らせる**: Multica の issue にコメントを書き、issue の依頼者にメンションで知らせる。依頼者は `$MC issue get <id> --output json` の `requester_id`（`requester_type` が `member` のとき）。エージェントが作った issue（監視で作ったものなど）は `requester_id` が空なので、親の issue を `parent_issue_id` でたどり、最初に見つかった member の依頼者にする。見つからなければ、メンションは付けない。名前は `$MC workspace member list --output json` で引き、`[@名前](mention://member/<requester_id>)` と書く。依頼者が member でなければ、メンションは付けない。名前と ID は、このリポジトリ（public）のファイルには書かない。コメントの中身:
    - 2.4 の表の要約（追加・変更・削除・影響なしの件数と、主なもの）と、findings.md の該当の節の場所
    - 自動で対応するもの（stable なら、このあと P3 以降で進める。beta なら、stable が出てから進める）
    - 破壊的なもの: 決めてほしいこと。あれば、issue を `blocked` にする（自動で対応するものは、先に進めてよい）
@@ -201,6 +201,8 @@ P2 の終わりに、次を行う。beta の版では、ここまで行って終
 
 開発環境は docker compose（`docs/development.md`）。FileBrowser のイメージは `.env` の `FILEBROWSER_IMAGE` で差し替える。
 
+**compose のプロジェクト名を必ず指定する**（`-p fbmcp-upgrade`。下のコマンドの `$P` は `docker compose -p fbmcp-upgrade`）。同じマシンに、利用者の開発環境やほかの作業の環境があることがある。名前を指定しないと、`down -v` がそのデータベースとトークンを消してしまう。
+
 1. Docker Hub でタグを確かめる（`-slim` は版によって出ていない）。`latest`・`stable`・`beta` のタグは、新しい版が出ると指す先が変わるので使わず、版の番号の付いたタグ（例: `2.2.0-stable`）を使う。
 
    ```bash
@@ -210,27 +212,33 @@ P2 の終わりに、次を行う。beta の版では、ここまで行って終
 2. `.env` に `FILEBROWSER_IMAGE=gtstef/filebrowser:<タグ>` を書き、作り直す。`down -v` でデータベースを消すのは、新しい版が移行をかけると古い版に戻せなくなるため。
 
    ```bash
-   docker compose down -v
-   docker compose up -d
-   docker compose exec dev ./dev/scripts/create-token.sh
-   docker compose exec dev ./dev/scripts/create-test-user.sh
-   docker compose logs filebrowser   # 設定の名前の変更・廃止の警告がないか
+   $P down -v
+   $P up -d --build
+   $P exec -T dev ./dev/scripts/create-token.sh
+   $P exec -T dev ./dev/scripts/create-test-user.sh
+   $P up -d dev                        # トークンを .env に書いたあと、dev を作り直して読み込ませる
+   $P exec -T dev npm ci               # down -v で node_modules のボリュームも消えるため
+   $P logs --tail 200 filebrowser | grep -i -E 'warn|error|deprecat'   # 設定の名前の変更・廃止の警告がないか
    ```
+
+   - `up -d --wait` は使わない（一度だけ動く `filebrowser-init` が終わるので、失敗として返る）。`$P ps` で `filebrowser` が `healthy` になるのを待つ。
 
 3. テストを通す。
 
    ```bash
-   docker compose exec dev npm run lint
-   docker compose exec dev npm run typecheck
-   docker compose exec dev npm test
-   docker compose exec dev npm run test:integration
+   $P exec -T dev npm run lint
+   $P exec -T dev npm run typecheck
+   $P exec -T dev npm test -- --reporter=dot
+   $P exec -T dev npm run test:integration -- --reporter=dot
    ```
 
    - 落ちたテストは、サーバーの挙動が変わったのか、環境の問題（インデックス作成中の 503 など。時間をおいてやり直す）かに分ける。
    - 挙動が変わったなら、quirks.md の行で影響を判断し、4 で直す。
    - findings.md の「実機で確かめること」も、ここで curl やテストで確かめる。
 
-4. docker が使えない環境では、3 を飛ばさない。**ここで止めて**、「実行の環境」の表のとおりに伝える（実機の確認なしに対応版を出さない）。
+4. **古い系列も対応に残す場合**（H1 の既定）: P4 で直したあと、`.env` の `FILEBROWSER_IMAGE` を今対応している版（`<old>` のイメージ）に戻し、2〜3 をもう一度行って、結合テストが古い版でも通ることを確かめる。終わったら新しい版に戻す。
+5. 終わったら、`$P down -v` で環境を消し、`.env` の `FILEBROWSER_IMAGE` を空に戻す（トークンも開発用なので消してよい）。
+6. docker が使えない環境では、3 を飛ばさない。**ここで止めて**、「実行の環境」の表のとおりに伝える（実機の確認なしに対応版を出さない）。
 
 ## 4. 直す（P4）
 
@@ -257,6 +265,8 @@ release.md 0.3 と 0.4 に従い、次を**すべて**合わせる。
 ```bash
 grep -rn -E '2\.1\.0|2\.1\.x|v2\.1' --include='*.md' --include='*.json' --include='*.ts' --include='*.yaml' . | grep -v -E 'node_modules|docs/api/|package-lock'
 ```
+
+見つかった行のうち、日付や版を付けた検証の記録（`docs/development.md` の「検証済みの事実」など）と、古い版のことを書いた説明は直さない。版の範囲や「対象の版」を書いた所だけを直す。
 
 ## 6. PR を出す（P6）
 
