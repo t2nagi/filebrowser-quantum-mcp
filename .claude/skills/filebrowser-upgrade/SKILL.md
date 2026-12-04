@@ -11,24 +11,25 @@ description: FileBrowser Quantum の新しい版（例: v2.2.0-stable）に本 M
 
 ## 実行の環境
 
-このスキルは、**Multica から**（issue を割り当てられたエージェントとして）動かすのが基本。**Claude Code の CLI から直接**頼まれても、同じ結果になるように動く。違うのは次の点だけで、以降の手順はどちらでも同じ。
+このスキルは、**Multica から**（issue を割り当てられたエージェントとして）動かすのが基本。**Claude Code の CLI から直接**頼まれても、同じ結果（調査、findings.md、修正、PR、GitHub の issue）になるように動く。**CLI のときは Multica を一切読み書きしない**（issue の作成・更新、状態の変更、コメント、メンションをしない）。Multica への記録は、Multica から動くときだけ行う。違うのは次の点だけで、以降の手順はどちらでも同じ。
 
 最初に、どちらで動いているかを決める。環境変数 `MULTICA_AGENT_ID` があり、指示に Multica の issue の ID がある → **Multica**。それ以外 → **CLI**。
 
 | 項目 | Multica | CLI |
 |---|---|---|
-| `multica` の呼び方 | `"$MULTICA_CLI_PATH"` | `multica`（PATH にあるもの）。以下、どちらも `$MC` と書く（`MC="${MULTICA_CLI_PATH:-multica}"`） |
-| 進捗を置く Multica の issue | 割り当てられた issue | 探して使う。なければ作る（「進捗の管理」の 1） |
+| `multica` の呼び方 | `"$MULTICA_CLI_PATH"`（以下 `$MC` と書く） | 使わない |
+| 進捗 | 割り当てられた issue の説明文のチェックリスト（「進捗の管理」） | Claude Code のタスクの一覧で、その場の進み具合を見せるだけ。残すものは findings.md、ブランチ、PR |
 | 作業フォルダ（`<作業フォルダ>`。upstream の clone、説明文やコメントの下書きなどの一時ファイル） | リポジトリの 1 つ上のワークディレクトリ。`/tmp` は使わない | `mktemp -d` で作ったフォルダ |
 | ブランチ | Multica が用意したブランチ（`multica repo checkout`）をそのまま使う | `main` を最新にして、`filebrowser-<new>`（例: `filebrowser-v2.2.0-stable`）を作る。作業中の変更があれば、先に聞く |
-| 人の判断を待つとき | issue を `blocked` にし、決めてほしいことをコメントに書いて、その回を終える | 会話の中で聞き、答えを待つ。答えを得られないまま終えるときは、Multica の issue を `blocked` にしてコメントを書く |
-| 終わったときの報告 | 結果を issue のコメントに書く（必須） | 結果を会話で伝え、同じ内容を Multica の issue にもコメントで書く |
+| 人の判断を待つとき | issue を `blocked` にし、決めてほしいことをコメントに書いて、その回を終える | 会話の中で聞き、答えを待つ |
+| 変更の通知と、追加の確認（2.5） | issue のコメント（依頼者へのメンション付き）と、確認の issue | 会話で伝え、会話で聞く。答えは findings.md に残す |
+| 終わったときの報告 | 結果を issue のコメントに書く（必須） | 結果を会話で伝える |
 
 どちらでも、始める前に次を確かめる。足りないものがあれば、そこで止まって伝える（Multica では `blocked`、CLI では会話で）。
 
 ```bash
 gh auth status                      # GitHub（リリースの確認、issue、PR）
-$MC auth status                     # Multica（進捗の管理）。CLI で失敗したら、`multica login` を頼む
+$MC auth status                     # Multica（Multica から動くときだけ）
 docker compose version              # スクリプトの実行（P2）と実機の確認（P3）
 git config user.name; git config user.email   # コミットの作成者
 ```
@@ -39,7 +40,7 @@ git config user.name; git config user.email   # コミットの作成者
 
 ## 監視（新しい版が出たかを確かめる）
 
-「FileBrowser の新しい版を監視して」と頼まれたとき（Multica の autopilot が毎日頼む）は、次だけを行い、新しい版の対応は、作った issue の中で行う。
+「FileBrowser の新しい版を監視して」と頼まれたとき（Multica の autopilot が毎日頼む）は、次だけを行い、新しい版の対応は、作った issue の中で行う。**CLI で頼まれたときは、1 と 2 だけを行い、新しい版があれば会話で伝える**（issue は作らない。続けて対応するかを聞く）。
 
 1. FileBrowser のリリースを確かめる: `gh release list -R gtsteffaniak/filebrowser -L 20 --json tagName,isPrerelease,isDraft,publishedAt`
 2. 対象を決める: draft でなく、版の番号が findings.md のいちばん上の節の版（調べ済みの最新の版）より新しいもの。番号が同じなら、`-stable` は `-beta` より新しいとみなす。stable か beta かは tag の名前（`-stable` / `-beta`）で決める。GitHub の `isPrerelease` は beta でも `false` なので使わない。
@@ -52,16 +53,14 @@ git config user.name; git config user.email   # コミットの作成者
 
 作業は P0〜P6（Claude が進める）と H1〜H5（人が決める・行う）に分け、チェックリストで進捗を見えるようにする。ひな形は [references/checklist.md](references/checklist.md)。下の各節の見出しの P の番号が、チェックリストの項目に対応する。
 
-**進捗は Multica の issue だけで管理する。** GitHub の issue、PR の説明、Claude Code のタスクの一覧には、チェックリストを置かない。
+**進捗は Multica の issue だけで管理する。** この節は Multica から動くときだけ行う。CLI のときは、P0〜P6 を Claude Code のタスクの一覧に入れて、その場で見せるだけにする（Multica には書かない）。GitHub の issue と PR の説明には、チェックリストを置かない。
 
-1. **始めるとき**: 進捗を置く Multica の issue を決める。
-   - **Multica**: 割り当てられた issue を使う。
-   - **CLI**: 同じ版の issue を探す（`$MC issue search "<new>"`）。プロジェクト filebrowser-quantum-mcp の issue で、対象の版が同じものがあれば使う（v2.2.0-stable なら、既に用意してある「FileBrowser Quantum v2.2.0-stable 対応とリリース（0.2.0）」）。エージェントに割り当てられて `in_progress` のものは、別の作業と重なるので、使う前に聞く。なければ、プロジェクト（`$MC project list --output json` で ID を調べる）に作る（`$MC issue create --project <id> --title "FileBrowser Quantum <new> 対応" --description-file <作業フォルダ>/issue.md`）。CLI から使った issue の ID は、会話で伝える。
+1. **始めるとき**: 割り当てられた issue を使う。
 
    ひな形の `<new>` などを埋めて、issue の説明文の末尾にチェックリストを足す（`$MC issue update` で説明文全体を書き換えず、`$MC issue edit-description` で足す）。説明文にチェックリストがもうあれば、それを使う。issue の状態は `in_progress` にする。
 2. **項目が終わるたび**: すぐに `[x]` にし、終わったと言える条件の結果（件数、URL など）を「→」のあとに書き足す。`$MC issue edit-description <id> --old "- [ ] P2 …（行の全体）" --new "- [x] P2 … → 結果"` で 1 行ずつ直す。進捗のためだけのコメントは書かない。
 3. **人の判断がないと先へ進めないとき**（互換性のない変更が要る、実機で確かめられないなど）: チェックリストの今の項目に、何を決めてほしいかを書き足し、「実行の環境」の表のとおりに聞く。既定の値がある判断（H1 など）では止まらず、既定で進めて PR で確かめる。
-4. **途中から再開するとき**: チェックリストを読み、最初の `[ ]` の項目から始める。`[x]` の項目は、結果が findings.md などに残っていればやり直さない。Multica で始めた作業を CLI で続ける（またはその逆の）ときも同じ。
+4. **途中から再開するとき**: チェックリストを読み、最初の `[ ]` の項目から始める。`[x]` の項目は、結果が findings.md などに残っていればやり直さない。CLI では、findings.md とブランチの状態を見て、どこまで済んでいるかを判断する。
 5. **P6 が終わったら**: issue を `in_review` にし、「実行の環境」の表のとおりに報告する。H の項目は人が `[x]` にする（頼まれれば Claude が直す）。
 
 ## GitHub の issue
@@ -70,7 +69,7 @@ git config user.name; git config user.email   # コミットの作成者
 
 - 作るのは P0 の最後。先に `gh issue list -R t2nagi/filebrowser-quantum-mcp --state all --search "<new> in:title"` で同じ版の issue がないか確かめ、あればそれを使う。
 - 中身は英語で、[references/checklist.md](references/checklist.md) の「GitHub の issue（ひな形）」に従う。**進捗のチェックリストは書かない**（進捗は Multica だけ）。Multica の URL や issue の番号も書かない（リポジトリは public で、Multica は外から見えない）。
-- 作った issue の URL は、Multica の issue のチェックリストの P0 の「→」のあとに書く。
+- 作った issue の URL は、Multica から動くときは issue のチェックリストの P0 の「→」のあとに書き、CLI のときは会話で伝える。
 - P6 の PR の説明に `Closes #<番号>` を書き、マージで閉じるようにする。
 - 途中で対応をやめたときは、理由を 1 行書いて閉じる（`gh issue close <番号> --reason "not planned" --comment "<理由>"`）。
 
@@ -162,7 +161,7 @@ FileBrowser の API の変更（2.1 の Swagger、2.2 のソース、1 のリリ
 
 ### 2.5 知らせる・確かめる
 
-P2 の終わりに、次を行う。beta の版では、ここまで行って終える（自動の対応は stable が出てから行う）。
+P2 の終わりに、次を行う。beta の版では、ここまで行って終える（自動の対応は stable が出てから行う）。**CLI のときは**、1 の中身を会話で伝え、2 の追加ごとの確認も会話で聞く（Multica の issue は作らない）。答えは findings.md の「新しく増えた API」の表に書き、対応すると決まったものは、対応の PR のあとに別のブランチと PR で実装する。
 
 1. **依頼者に知らせる**: Multica の issue にコメントを書き、issue の依頼者にメンションで知らせる。依頼者は `$MC issue get <id> --output json` の `requester_id`（`requester_type` が `member` のとき）。名前は `$MC workspace member list --output json` で引き、`[@名前](mention://member/<requester_id>)` と書く。依頼者が member でなければ、メンションは付けない。名前と ID は、このリポジトリ（public）のファイルには書かない。コメントの中身:
    - 2.4 の表の要約（追加・変更・削除・影響なしの件数と、主なもの）と、findings.md の該当の節の場所
@@ -170,7 +169,7 @@ P2 の終わりに、次を行う。beta の版では、ここまで行って終
    - 破壊的なもの: 決めてほしいこと。あれば、issue を `blocked` にする（自動で対応するものは、先に進めてよい）
    - 追加があれば、2 の確認の issue
 2. **追加の確認**: 追加が 1 件以上あれば、確認の Multica の issue を 1 件作る。同じ版の系列（例: v2.2.0-beta と v2.2.0-stable）で既にあれば、それに足す（同じことを 2 回聞かない）。
-   - タイトル「FileBrowser Quantum <new> で増えた API の対応確認」、プロジェクト filebrowser-quantum-mcp、親は対応の issue（`--parent`）、担当は自分（`--assignee-id "$MULTICA_AGENT_ID"`。CLI では担当なし）、状態 `blocked`。
+   - タイトル「FileBrowser Quantum <new> で増えた API の対応確認」、プロジェクト filebrowser-quantum-mcp、親は対応の issue（`--parent`）、担当は自分（`--assignee-id "$MULTICA_AGENT_ID"`）、状態 `blocked`。
    - 説明: 追加ごとに、使い道、Claude の推奨（対応する／しない）とその理由、安全の注意（外に出る・消える・上書きする）、版の上げ方（ツールや任意の引数を足すならマイナー版）。最後に「対応するものを、このissueのコメントで教えてください」と書く。
    - 返事が来たら（その issue のコメントで、このスキルが再び呼ばれる）: 対応すると決まったものは、その issue で実装する。対応の PR とは別のブランチと PR にし、版はマイナー版を上げる。しないと決まったものは、`docs/design.md` §6.7 の表に理由付きで足す。
    - 対応の PR（P6）は、確認の返事を待たない。
