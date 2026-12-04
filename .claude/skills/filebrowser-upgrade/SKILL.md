@@ -11,9 +11,9 @@ description: FileBrowser Quantum の新しい版（例: v2.2.0-stable）に本 M
 
 ## 実行の環境
 
-このスキルは、**Multica から**（issue を割り当てられたエージェントとして）動かすのが基本。**Claude Code の CLI から直接**頼まれても、同じ結果（調査、findings.md、修正、PR、GitHub の issue）になるように動く。**CLI のときは Multica を一切読み書きしない**（issue の作成・更新、状態の変更、コメント、メンションをしない）。Multica への記録は、Multica から動くときだけ行う。違うのは次の点だけで、以降の手順はどちらでも同じ。
+このスキルが動くのは、**Multica のタスクから起動されたとき**（issue を割り当てられたエージェントとして）と、**ユーザーが Claude Code の CLI で起動したとき**の 2 つ。どちらで起動されても、同じ結果（調査、findings.md、修正、PR、GitHub の issue）になるように動く。**CLI のときは Multica を一切読み書きしない**（issue の作成・更新、状態の変更、コメント、メンションをしない）。Multica への記録は、Multica から動くときだけ行う。違うのは次の点だけで、以降の手順はどちらでも同じ。
 
-最初に、どちらで動いているかを決める。環境変数 `MULTICA_AGENT_ID` があり、指示に Multica の issue の ID がある → **Multica**。それ以外 → **CLI**。
+最初に、どちらで起動されたかを決める。環境変数 `MULTICA_AGENT_ID` があり、指示に Multica の issue の ID がある → **Multica**。それ以外 → **CLI**。
 
 | 項目 | Multica | CLI |
 |---|---|---|
@@ -40,7 +40,7 @@ git config user.name; git config user.email   # コミットの作成者
 
 ## 監視（新しい版が出たかを確かめる）
 
-「FileBrowser の新しい版を監視して」と頼まれたとき（Multica の autopilot が毎日頼む）は、次だけを行い、新しい版の対応は、作った issue の中で行う。**CLI で頼まれたときは、1 と 2 だけを行い、新しい版があれば会話で伝える**（issue は作らない。続けて対応するかを聞く）。
+「FileBrowser の新しい版を監視して」「新しい版が出ていないか確かめて」と頼まれたときは、次だけを行い、新しい版の対応は、作った issue の中で行う。**CLI で頼まれたときは、1 と 2 だけを行い、新しい版があれば会話で伝える**（issue は作らない。続けて対応するかを聞く）。
 
 1. FileBrowser のリリースを確かめる: `gh release list -R gtsteffaniak/filebrowser -L 20 --json tagName,isPrerelease,isDraft,publishedAt`
 2. 対象を決める: draft でなく、版の番号が findings.md のいちばん上の節の版（調べ済みの最新の版）より新しいもの。番号が同じなら、`-stable` は `-beta` より新しいとみなす。stable か beta かは tag の名前（`-stable` / `-beta`）で決める。GitHub の `isPrerelease` は beta でも `false` なので使わない。
