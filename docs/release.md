@@ -157,4 +157,4 @@ GitHub Release を公開すると、[mcp-registry.yml](../.github/workflows/mcp-
 - **`description`**: Registry の上限は 100 文字。
 - **環境変数**: `server.json` の `environmentVariables` には、必須の 2 つ（`FILEBROWSER_URL`、`FILEBROWSER_TOKEN`）と、よく使う設定だけを載せる。全体は README の表。環境変数の名前や意味を変えたら、ここも直す。
 - **`mcp-publisher`**: 版を固定し（`MCP_PUBLISHER_VERSION`）、cosign で署名を確かめてから使う。更新するときは、[Registry のリリース](https://github.com/modelcontextprotocol/registry/releases)を見て版を上げる。
-- 登録の確認: `curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.t2nagi/filebrowser-quantum-mcp"`。
+- 登録の確認: `curl -s "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.t2nagi%2Ffilebrowser-quantum-mcp/versions/latest"` で、`version` が公開した版になっている。名前の `/` は `%2F` にする。【実機】`?search=` に名前をそのまま（`/` を含めて）渡すと、登録済みでも 0 件になる。
