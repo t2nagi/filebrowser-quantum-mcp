@@ -6,6 +6,7 @@ node_modules
 coverage
 dev
 .devcontainer
+.claude
 docs
 *.log
 .DS_Store
