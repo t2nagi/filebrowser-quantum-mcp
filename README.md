@@ -2,6 +2,8 @@
 
 **English** | [日本語](README.ja.md)
 
+[![FileBrowser Quantum MCP server](https://glama.ai/mcp/servers/t2nagi/filebrowser-quantum-mcp/badges/score.svg)](https://glama.ai/mcp/servers/t2nagi/filebrowser-quantum-mcp)
+
 > **Unofficial.** This project is not affiliated with or endorsed by the FileBrowser Quantum project.
 
 An **MCP (Model Context Protocol) server** that lets AI agents such as Claude browse, search, and manage files on a [FileBrowser Quantum](https://filebrowserquantum.com/) server.
