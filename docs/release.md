@@ -1,6 +1,6 @@
 # リリースの手順
 
-npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/workflows/release.yml) だけが行う（設計書 §11）。手元から `npm publish` や `docker push` はしない。npm は **staged publishing** を使う。ワークフローは公開の候補を置くだけで、管理者が npmjs.com で中身を確かめ、2 要素認証で承認したときに初めて公開される。
+npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/workflows/release.yml) だけが行う（設計書 §11）。公式の MCP Registry への登録は [mcp-registry.yml](../.github/workflows/mcp-registry.yml) が行う（4）。手元から `npm publish` や `docker push` はしない。npm は **staged publishing** を使う。ワークフローは公開の候補を置くだけで、管理者が npmjs.com で中身を確かめ、2 要素認証で承認したときに初めて公開される。
 
 ワークフローは `v0.1.0` のようなタグの push で動き、次を順に行う。
 
@@ -8,6 +8,8 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 2. npm: `npm shrinkwrap` で依存を固定し、`.github/scripts/prod-shrinkwrap.mjs` で開発用の依存を取り除いてから、`npm stage publish` で provenance 付きの**公開の候補**を置く（開発用の依存が残ると、利用者のところに Biome・Vitest などまで入る）。認証は Trusted Publishing（OIDC）で、トークンは使わない。版に `-`（`0.2.0-rc.1` など）があれば dist-tag は `next`、なければ `latest`（dist-tag は候補を置くときに決まり、あとから変えられない）。
 3. ghcr.io: `linux/amd64` と `linux/arm64` のイメージを SBOM と provenance 付きで push し、digest に cosign（キーレス）で署名する。タグは `0.1.0`・`0.1`・`latest`・`stable`（プレリリースは自身の版のタグだけ）。`latest` と `stable` は、FileBrowser Quantum のイメージと同じく、どちらも最新の正式版を指す。
 4. GitHub Release を**下書き**で作る（変更点は自動生成）。npm の承認のあとに、手で整えて公開する。
+
+GitHub Release を公開すると、[mcp-registry.yml](../.github/workflows/mcp-registry.yml) が `server.json` を公式の MCP Registry に登録する（4）。
 
 ---
 
@@ -108,6 +110,7 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 1. `main` の CI が通っていることを確かめる。
 2. 実環境での確認（[manual-test.md](manual-test.md)）で、前回から変わった部分を確かめる。
 3. `package.json` の `version` を上げる（例: `0.1.0-dev` → `0.1.0`。どの番号を上げるかは 0.2）。README の起動例の版（`@0.1.0`、`:0.1.0`）と互換表（0.3）も合わせる。
+   - `server.json` の `version` と `packages[0].version` も同じ版にする。ずれていると CI とリリースのワークフローが止まる（`.github/scripts/check-server-json.mjs`）。
    - 最初の公開（プレリリースを含む）では、README（英語版と日本語版）の冒頭の「Status: pre-release」の注記と、「Running from source (before a release is published)」の節の書き方を、公開した版に合わせて直す。
 4. コミットしてタグを付け、push する。
 
@@ -132,7 +135,7 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
    - `npm audit signatures` で、署名と provenance を検証できる。
    - README の `cosign verify` のコマンドが通る。
    - `npx -y @t2nagi/filebrowser-quantum-mcp@0.1.0` と `docker run -i --rm ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0` が、設定なしで「`FILEBROWSER_URL is required`」と出して終わる。
-7. 下書きの GitHub Release の変更点を整えて、公開する。
+7. 下書きの GitHub Release の変更点を整えて、公開する。公開すると MCP Registry への登録が動く（4）。
 8. 次の開発用に `version` を `0.1.1-dev` などに上げてコミットする。
 
 ## 3. 失敗したとき
@@ -141,3 +144,17 @@ npm と ghcr.io への公開は、GitHub Actions の [release.yml](../.github/wo
 - npm だけ、またはイメージだけ公開された場合: npm の同じ版は二度と公開できない。版を上げて出し直す。公開済みの版は `npm deprecate` で印を付ける（72 時間以内なら `npm unpublish` もできるが、使っている人がいれば壊れるので避ける）。
 - npm のジョブだけが失敗した場合（イメージは公開済み）: 原因を直して、Actions の実行のページで「Re-run failed jobs」を押す。新しいタグは要らない。
 - 問題のある版を出してしまった場合: 版を上げて出し直したあと、古い版を `npm deprecate @t2nagi/filebrowser-quantum-mcp@<版> "<理由と、代わりに使う版>"` で非推奨にする。`latest` がその版を指していたら、`npm dist-tag add @t2nagi/filebrowser-quantum-mcp@<新しい版> latest` で移す（どちらも 2 要素認証が必要なので、手元で行う）。
+- MCP Registry への登録（`mcp-registry.yml`）だけが失敗した場合: npm の承認が済んでいるかを確かめ、原因を直してから、Actions の「MCP Registry」を **Run workflow** で、ブランチの代わりにその版のタグ（`v0.1.1` など）を選んで動かす。Registry の同じ版は二度と登録できない。登録した内容を直すときは、版を上げて出し直す。
+
+## 4. MCP Registry
+
+公式の [MCP Registry](https://registry.modelcontextprotocol.io/) に `io.github.t2nagi/filebrowser-quantum-mcp` として載せる。Registry はメタデータ（[server.json](../server.json)）だけを持ち、パッケージ本体は npm から取得される。
+
+- **名前の確認**: Registry は、`server.json` の `name` と、npm の該当の版の `package.json` の `mcpName` が一致するかを確かめる。そのため `mcpName` を含む版（`0.1.1` 以降）が npm で公開されたあとにしか登録できない。
+- **認証**: GitHub Actions の OIDC（`mcp-publisher login github-oidc`）。`io.github.t2nagi/` の名前は、`t2nagi` のリポジトリのワークフローから登録できる。トークンや secret は要らない。
+- **いつ動くか**: GitHub Release を公開したとき（プレリリースは登録しない）。ワークフローは、タグ・`package.json`・`server.json` の版が一致すること、npm にその版が公開されて `mcpName` が一致することを確かめてから登録する。environment `release` で動くので、タグ以外からは動かせない。
+- **版**: Registry の版は一度登録すると変えられない。npm と同じ版を使う。
+- **`description`**: Registry の上限は 100 文字。
+- **環境変数**: `server.json` の `environmentVariables` には、必須の 2 つ（`FILEBROWSER_URL`、`FILEBROWSER_TOKEN`）と、よく使う設定だけを載せる。全体は README の表。環境変数の名前や意味を変えたら、ここも直す。
+- **`mcp-publisher`**: 版を固定し（`MCP_PUBLISHER_VERSION`）、cosign で署名を確かめてから使う。更新するときは、[Registry のリリース](https://github.com/modelcontextprotocol/registry/releases)を見て版を上げる。
+- 登録の確認: `curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.t2nagi/filebrowser-quantum-mcp"`。
