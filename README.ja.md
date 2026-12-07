@@ -2,6 +2,8 @@
 
 [English](README.md) | **日本語**
 
+[![FileBrowser Quantum MCP server](https://glama.ai/mcp/servers/t2nagi/filebrowser-quantum-mcp/badges/score.svg)](https://glama.ai/mcp/servers/t2nagi/filebrowser-quantum-mcp)
+
 > **非公式**のプロジェクトです。FileBrowser Quantum プロジェクトとは関係がなく、公認も受けていません。
 
 > 正式版は英語の [README.md](README.md) です。内容に差がある場合は英語版を優先してください。
