@@ -34,6 +34,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: server.json (MCP Registry) matches package.json
+        run: node .github/scripts/check-server-json.mjs
       - name: Check the package contents, with the shrinkwrap the release adds
         run: |
           npm shrinkwrap

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.t2nagi/filebrowser-quantum-mcp",
+  "title": "FileBrowser Quantum",
+  "description": "Unofficial FileBrowser Quantum MCP server: browse, search, and manage files safely from AI agents",
+  "repository": {
+    "url": "https://github.com/t2nagi/filebrowser-quantum-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/t2nagi/filebrowser-quantum-mcp#readme",
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@t2nagi/filebrowser-quantum-mcp",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "FILEBROWSER_URL",
+          "description": "Base URL of FileBrowser Quantum (e.g. https://files.example.com)",
+          "format": "string",
+          "isRequired": true,
+          "placeholder": "https://files.example.com"
+        },
+        {
+          "name": "FILEBROWSER_TOKEN",
+          "description": "API token of a non-admin FileBrowser user",
+          "format": "string",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "FILEBROWSER_READ_ONLY",
+          "description": "When true, only read tools are available",
+          "format": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "FILEBROWSER_ALLOWED_SOURCES",
+          "description": "Comma-separated sources the server may use. Unset means every source the user can access",
+          "format": "string"
+        },
+        {
+          "name": "FILEBROWSER_WRITABLE_SOURCES",
+          "description": "Comma-separated sources the server may write to. Unset means the same as FILEBROWSER_ALLOWED_SOURCES",
+          "format": "string"
+        },
+        {
+          "name": "FILEBROWSER_ALLOW_DELETE",
+          "description": "Delete tools are available only when true",
+          "format": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "FILEBROWSER_ALLOW_SHARE",
+          "description": "Share-link tools are available only when true",
+          "format": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "FILEBROWSER_LANG",
+          "description": "Language of confirmation prompts",
+          "format": "string",
+          "choices": ["en", "ja"],
+          "default": "en"
+        }
+      ]
+    }
+  ]
+}

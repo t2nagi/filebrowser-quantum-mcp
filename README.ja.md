@@ -57,7 +57,7 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
   "mcpServers": {
     "filebrowser": {
       "command": "npx",
-      "args": ["-y", "@t2nagi/filebrowser-quantum-mcp@0.1.0"],
+      "args": ["-y", "@t2nagi/filebrowser-quantum-mcp@0.1.1"],
       "env": {
         "npm_config_ignore_scripts": "true",
         "FILEBROWSER_URL": "https://files.example.com",
@@ -81,7 +81,7 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
         "-e", "FILEBROWSER_URL",
         "-e", "FILEBROWSER_TOKEN",
         "-e", "FILEBROWSER_READ_ONLY",
-        "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0"
+        "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.1"
       ],
       "env": {
         "FILEBROWSER_URL": "https://files.example.com",
@@ -104,7 +104,7 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
   "-e", "FILEBROWSER_TOKEN",
   "-e", "FILEBROWSER_WRITABLE_SOURCES",
   "-e", "FILEBROWSER_ALLOW_DELETE",
-  "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0"
+  "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.1"
 ],
 "env": {
   "FILEBROWSER_URL": "https://files.example.com",
@@ -114,12 +114,12 @@ filebrowser-quantum-mcp は stdio でローカル実行します。`npx`（Node.
 }
 ```
 
-上の例のように、必ずバージョンを固定してください（`@0.1.0`、`:0.1.0`、またはイメージの digest）。最新版を自動で取得する指定は避けてください。イメージのタグ `latest` と `stable` は、FileBrowser Quantum のイメージと同じく、どちらも最新の正式版を指しますが、リリースのたびに指す先が変わるため、クライアントの設定には使わないでください。リリースは GitHub Actions の[リリース用ワークフロー](.github/workflows/release.yml)だけが作ります。npm の各版は、管理者が中身を確かめて 2 要素認証で承認したときに初めて公開されます（npm の staged publishing）。npm パッケージには `npm-shrinkwrap.json` を含めて依存パッケージの版も固定し、npm の provenance 付きで公開します。イメージは `linux/amd64` と `linux/arm64` に対応し、cosign で署名して SBOM を付けます。`npm_config_ignore_scripts` は、トークンが環境変数にある間にインストールスクリプトを動かさないための設定です。
+上の例のように、必ずバージョンを固定してください（`@0.1.1`、`:0.1.1`、またはイメージの digest）。最新版を自動で取得する指定は避けてください。イメージのタグ `latest` と `stable` は、FileBrowser Quantum のイメージと同じく、どちらも最新の正式版を指しますが、リリースのたびに指す先が変わるため、クライアントの設定には使わないでください。リリースは GitHub Actions の[リリース用ワークフロー](.github/workflows/release.yml)だけが作ります。npm の各版は、管理者が中身を確かめて 2 要素認証で承認したときに初めて公開されます（npm の staged publishing）。npm パッケージには `npm-shrinkwrap.json` を含めて依存パッケージの版も固定し、npm の provenance 付きで公開します。イメージは `linux/amd64` と `linux/arm64` に対応し、cosign で署名して SBOM を付けます。`npm_config_ignore_scripts` は、トークンが環境変数にある間にインストールスクリプトを動かさないための設定です。
 
 イメージがこのリポジトリのリリース用ワークフローで作られたものかは、[cosign](https://docs.sigstore.dev/) のバージョン 3 以降で署名を検証して確かめられます（イメージは新しい形式で署名しているため、バージョン 2 では「no signatures found」になります）。
 
 ```bash
-cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'
+cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.1 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'
 ```
 
 ### ソースから動かす
@@ -134,7 +134,7 @@ cd filebrowser-quantum-mcp
 docker build -t filebrowser-quantum-mcp:dev .
 ```
 
-上の Docker の設定で、イメージを `ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0` の代わりに `filebrowser-quantum-mcp:dev` にします。新しいコミットを取り込んだら、イメージをビルドし直してください。
+上の Docker の設定で、イメージを `ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.1` の代わりに `filebrowser-quantum-mcp:dev` にします。新しいコミットを取り込んだら、イメージをビルドし直してください。
 
 **Node.js 24 以上**:
 

@@ -55,7 +55,7 @@ filebrowser-quantum-mcp runs locally over stdio. You can start it with `npx` (re
   "mcpServers": {
     "filebrowser": {
       "command": "npx",
-      "args": ["-y", "@t2nagi/filebrowser-quantum-mcp@0.1.0"],
+      "args": ["-y", "@t2nagi/filebrowser-quantum-mcp@0.1.1"],
       "env": {
         "npm_config_ignore_scripts": "true",
         "FILEBROWSER_URL": "https://files.example.com",
@@ -79,7 +79,7 @@ filebrowser-quantum-mcp runs locally over stdio. You can start it with `npx` (re
         "-e", "FILEBROWSER_URL",
         "-e", "FILEBROWSER_TOKEN",
         "-e", "FILEBROWSER_READ_ONLY",
-        "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0"
+        "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.1"
       ],
       "env": {
         "FILEBROWSER_URL": "https://files.example.com",
@@ -102,7 +102,7 @@ The examples above are read-only. To let the assistant write and delete, drop `F
   "-e", "FILEBROWSER_TOKEN",
   "-e", "FILEBROWSER_WRITABLE_SOURCES",
   "-e", "FILEBROWSER_ALLOW_DELETE",
-  "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0"
+  "ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.1"
 ],
 "env": {
   "FILEBROWSER_URL": "https://files.example.com",
@@ -112,12 +112,12 @@ The examples above are read-only. To let the assistant write and delete, drop `F
 }
 ```
 
-Always pin a version as in the examples above (`@0.1.0`, `:0.1.0`, or an image digest) instead of running the latest release automatically. Like FileBrowser Quantum's images, the image tags `latest` and `stable` both point to the newest release, but they move with every release, so do not use them in a client configuration. Releases are built only by the [release workflow](.github/workflows/release.yml) on GitHub Actions, and each npm version goes live only after the maintainer reviews it and approves it with two-factor authentication (npm staged publishing): the npm package includes an `npm-shrinkwrap.json` so that its dependencies are pinned too, and is published with npm provenance; the image is multi-architecture (`linux/amd64`, `linux/arm64`), signed with cosign, and carries an SBOM. `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment.
+Always pin a version as in the examples above (`@0.1.1`, `:0.1.1`, or an image digest) instead of running the latest release automatically. Like FileBrowser Quantum's images, the image tags `latest` and `stable` both point to the newest release, but they move with every release, so do not use them in a client configuration. Releases are built only by the [release workflow](.github/workflows/release.yml) on GitHub Actions, and each npm version goes live only after the maintainer reviews it and approves it with two-factor authentication (npm staged publishing): the npm package includes an `npm-shrinkwrap.json` so that its dependencies are pinned too, and is published with npm provenance; the image is multi-architecture (`linux/amd64`, `linux/arm64`), signed with cosign, and carries an SBOM. `npm_config_ignore_scripts` keeps install scripts from running while your token is in the environment.
 
 To check that an image was built by this repository's release workflow, verify its signature with [cosign](https://docs.sigstore.dev/) version 3 or later (version 2 reports "no signatures found", because the images use the newer signature format):
 
 ```bash
-cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'
+cosign verify ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.1 --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/t2nagi/filebrowser-quantum-mcp/\.github/workflows/release\.yml@refs/tags/v'
 ```
 
 ### Running from source
@@ -132,7 +132,7 @@ cd filebrowser-quantum-mcp
 docker build -t filebrowser-quantum-mcp:dev .
 ```
 
-Then use the Docker configuration above with the image `filebrowser-quantum-mcp:dev` instead of `ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.0`. Rebuild the image after pulling new commits.
+Then use the Docker configuration above with the image `filebrowser-quantum-mcp:dev` instead of `ghcr.io/t2nagi/filebrowser-quantum-mcp:0.1.1`. Rebuild the image after pulling new commits.
 
 **Node.js 24+**:
 

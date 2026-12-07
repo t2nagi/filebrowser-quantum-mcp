@@ -1,6 +1,7 @@
 {
   "name": "@t2nagi/filebrowser-quantum-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "mcpName": "io.github.t2nagi/filebrowser-quantum-mcp",
   "description": "Unofficial MCP server for FileBrowser Quantum: browse, search, and manage files safely from AI agents",
   "keywords": [
     "mcp",

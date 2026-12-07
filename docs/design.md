@@ -1384,7 +1384,7 @@ npm と ghcr.io に公開している（`0.1.0-rc.1` から）。公開は GitHu
 4. GitHub Release を下書きで作る。
 5. 管理者が npmjs.com で候補を確かめ、2 要素認証で承認する。そのあと、GitHub Release の変更点を整えて公開する。
 
-公式の MCP Registry への登録は、npm で公開したあとに `server.json` を用意して行う。
+6. GitHub Release を公開すると、`.github/workflows/mcp-registry.yml` が `server.json` を公式の MCP Registry に `io.github.t2nagi/filebrowser-quantum-mcp` として登録する（GitHub の OIDC で認証。`package.json` の `mcpName` で名前の持ち主を示す）。詳細は [release.md](release.md) の 4。
 
 ### 11.3 ライセンス
 

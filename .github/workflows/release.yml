@@ -43,6 +43,8 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           case "$version" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
+      - name: server.json (MCP Registry) matches package.json
+        run: node .github/scripts/check-server-json.mjs
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run typecheck
