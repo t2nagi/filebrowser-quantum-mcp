@@ -105,6 +105,12 @@ export interface ShareEntry {
   hasPassword?: boolean;
   downloads?: number;
   downloadsLimit?: number;
+  /**
+   * v2.1.1-stable and later: true when the public page cannot open the share (expired but
+   * kept, owner lost the share permission, or path outside the owner's scope). Omitted when
+   * false, and absent on v2.1.0-stable (verified).
+   */
+  disabled?: boolean;
 }
 
 export class FileBrowserClient {

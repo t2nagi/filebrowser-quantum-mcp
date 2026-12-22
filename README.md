@@ -264,7 +264,7 @@ Share links make files reachable from outside FileBrowser, so these tools are of
 
 | Tool | Description |
 |---|---|
-| `fb_list_shares` | List the share links the MCP user created. Returns an id for each, not the link itself |
+| `fb_list_shares` | List the share links the MCP user created. Returns an id for each, not the link itself, and flags links that no longer open |
 | `fb_create_share` | Create a share link after you confirm and return its URL. An expiry (up to `FILEBROWSER_MAX_SHARE_DAYS`) is required; a password and download limit are optional. Sharing a whole source is refused, and sharing a folder or an archive needs `FILEBROWSER_ALLOW_FOLDER_SHARE=true` |
 | `fb_delete_share` | Delete one of your share links by its id |
 

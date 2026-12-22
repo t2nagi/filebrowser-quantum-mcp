@@ -826,6 +826,8 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
 | 共有中のパス（またはその配下）への書き込み（全書き込みツール。共有したファイルの位置への rename も含む） | 確認する | `strict` なら `confirmation_required`（`reason: ["shared_destination"]`）、`trust-client` なら実行 |
 
 - **共有中かどうかの判定**（`Inspector.isShared`）: `GET /api/share/list` の自分の共有（`username` が自分のもの）を正とする。1 回の検査の中でキャッシュする。
+  - 【実機】`disabled: true` の共有は数えない（v2.1.1-stable から）。公開ページから開けないため、書き込んでも外には出ない。期限後も残す設定の共有の期限切れ、持ち主の `share` 権限がないとき、共有のパスが持ち主のスコープの外のときに付く。`disabled` がない応答（v2.1.0-stable）では、すべての共有を数える。
+  - 【実機】アクセス規則で拒否したフォルダの共有には `disabled` が付かない（公開の API で開くと `403`）。この共有は「共有中」として数える（安全側）。
   - 【実機】`share/list` の `path` は**ソースのルートからのパス**で、ユーザーから見えるパス（スコープからの相対パス）と違う。そのソースの `scopes[].scope` が `/` 以外なら、共有の `path` の先頭からスコープを取り除いてから比べる（スコープの外の共有は対象外）。
   - 書き込み先が共有のパスと同じか、その配下なら「共有中」とする（存在するかどうかに関係なく）。【実機】共有したファイルの位置へ別のファイルを rename で置き換えると、共有はそのパスに残り、公開 URL は新しい中身を返す。
   - 【実機】`isShared` は使わない。項目の名前変更のあと、共有されていない別の項目に付くため。また、共有した本人のトークンでしか `true` にならない。
@@ -985,13 +987,14 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
 - **登録条件**: `ALLOW_SHARE` のとき（`READ_ONLY` でも）。トークンかユーザーに `share` 権限がなければ隠す（§6.1）。
 - **API**: `GET /api/share/list`
 - **入力**: なし
-- **出力**: `{ shares: [{ id, source, path, expires, hasPassword, downloads, downloadsLimit }] }`
+- **出力**: `{ shares: [{ id, source, path, expires, hasPassword, downloads, downloadsLimit, disabled }] }`
 - **備考**:
   - **共有の URL と `hash` は返さない**。`hash` と `shareURL` は匿名でアクセスできる鍵に当たり、プロンプトインジェクションでほかのツールから持ち出されるおそれがあるため。代わりに MCP の中だけで使う `id`（`share_` で始まる乱数。プロセス内で `hash` と対応づける。`core/shares.ts`）を返し、`fb_delete_share` はこの `id` を受け取る。共有の URL が必要なら、利用者に FileBrowser の UI で見てもらう。
   - `path` は、`share/list` のソースのルートからのパスを、ユーザーのスコープからの相対パスに直して返す（§6.2.8）。スコープの外の共有は出さない。
   - **自分の共有だけに絞る**。応答の `username` が `GET /api/users?username=self` の `username` と一致するものだけを返す（admin を許可した場合に、他人の共有リンクを LLM に渡さないため。§3.2）。`ALLOWED_SOURCES` にないソースの共有も出さない。
   - 出力の項目は上記のものを明示的に選んで作る。API の応答をそのまま広げて返さない。
   - `expires` は `expire`（Unix 秒）を ISO 8601 に直したもの。期限なしなら `null`。`downloadsLimit` は上限なしなら `null`。
+  - `disabled` は、共有リンクが公開ページから開けないとき `true`（`share/list` の `disabled`。§6.2.8）。項目がない応答（v2.1.0-stable）や偽のときは `false`。開けない共有も一覧から外さない。開けなくなった共有を、利用者が `fb_delete_share` で片付けられるようにするため（【実機】`disabled` の共有も削除できる）。
 
 ---
 
@@ -1269,6 +1272,7 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
 - `fb_create_share` が、フォルダを指すシンボリックリンクとアーカイブ（`ALLOW_FOLDER_SHARE=false` のとき）を拒否すること。
 - 別のソースへの書き込みと、共有中のフォルダへの書き込みで確認が求められること（判定は `share/list`。`isShared` は使わないこと）。
 - 共有中の判定: スコープがソースのルート以外のユーザー（テスト用ユーザーを 1 人足す）で、`share/list` の `path` をスコープの分だけ直して判定すること。
+- 共有中の判定と `fb_list_shares`: `disabled: true` の共有を共有中と数えず、`fb_list_shares` で `disabled: true` として出すこと。`disabled` がない応答では、これまでどおり共有中と数え、`disabled: false` を出すこと。
 - `WRITABLE_SOURCES` にないソースへの書き込みが `read_only` になること。`ALLOWED_SOURCES` の適用箇所（§5.1）。
 - `fb_list_shares` が `hash` と `shareURL` を返さず、`fb_delete_share` が `id` で動くこと。`fb_delete_share` が他人の共有と許可リスト外のソースの共有を `not_found` にすること。
 

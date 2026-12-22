@@ -407,6 +407,8 @@ v2.1.1-stable（`gtstef/filebrowser:2.1.1-stable-slim`）に上げて確かめ�
 - 期限後も残す設定の共有リンクは、FileBrowser を再起動しても一覧に残る（`disabled: true` のまま）。
 - 持ち主から共有の権限を外すと、持ち主のトークンでは `share/list` が `403` になる。一覧を見るには、`admin` の権限を付けた管理者のトークンを使う。
 - 持ち主にアクセス規則で拒否したフォルダを共有したときは、`disabled` は付かなかった。ただし公開の API でそのフォルダを開くと `403`（`error fetching share from server`）になる。`/public/api/share/info` は `200`。
+- `disabled: true` の共有リンクも、`DELETE /api/share` で削除できる。MCP の `fb_list_shares` で `disabled: true` と出て、`fb_delete_share` で消せることを確かめた（INV-98）。
+- MCP は、`disabled: true` の共有リンクのフォルダへの書き込みを、共有中として扱わない（確認を出さない）。期限内の共有リンクのフォルダでは、これまでどおり `shared_destination` の確認になる（INV-98）。
 
 **アーカイブ作成が失敗したときの親フォルダ**（`POST /api/resources/archive`。保存先の親フォルダがない状態で試した）
 - 要求の確認で失敗したときは、親フォルダは作られない。

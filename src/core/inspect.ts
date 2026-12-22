@@ -165,7 +165,8 @@ export class Inspector {
 
   /**
    * Own share paths in a source, made relative to the user's scope (design §6.2.8).
-   * Empty when the token cannot list shares (warned at startup).
+   * Disabled shares are left out: nobody can open them. Empty when the token cannot list
+   * shares (warned at startup).
    */
   async sharedPaths(source: string): Promise<string[]> {
     if (!this.facts.tokenCanShare) return [];
@@ -173,6 +174,7 @@ export class Inspector {
       this.shares = this.client.listShares(this.opts).then((list) => {
         const bySource = new Map<string, string[]>();
         for (const share of ownShares(list, this.facts)) {
+          if (share.entry.disabled === true) continue;
           bySource.set(share.source, [...(bySource.get(share.source) ?? []), share.path]);
         }
         return bySource;
