@@ -416,5 +416,5 @@ v2.1.1-stable（`gtstef/filebrowser:2.1.1-stable-slim`）に上げて確かめ�
   - `deleteAfter: true` で、保存先が削除される項目の中にある: `400`（`destination ... is inside ..., which would be deleted after archiving`）
   - 含める項目のソースに閲覧権限がない: `403`（`user is not allowed to download source files`）
 - 確認を通ったあと、書き込みの途中で失敗したときは、**親フォルダが作られ、0 バイトのアーカイブが残る**（読めないファイルを含めて `500`、`open ...: permission denied`）。
-- MCP を通して上の 2 つ目のときを試すと、`fb_archive` のエラーには、残ったアーカイブが `leftovers` に入る。一方、作られた親フォルダは `createdFolders` に入らない。MCP は成功したときだけ、親フォルダを `createdFolders` に入れている（`src/tools/archive.ts`）。
+- MCP を通して上の 2 つ目のときを試すと、`fb_archive` のエラーには、残ったアーカイブが `leftovers` に入る。この確認の時点では、作られた親フォルダは `createdFolders` に入らなかった（MCP は成功したときだけ入れていた）。その後、失敗したときは親フォルダがあるかを確かめ、あるものだけを入れるように直した（`src/tools/archive.ts`、`test/mcp/archive-folders.test.ts`）。
 - 保存先が、含めるフォルダの中にあっても、`deleteAfter: false` なら `200` で作られる。MCP は、この組み合わせを送る前に `invalid_argument` で止める。

@@ -163,9 +163,17 @@ export const registerArchive: Registrar = (server, ctx) =>
               run.createdFolders.push(...f.missing); // the server creates missing parents
             } catch (err) {
               if (err instanceof ToolError && err.kind !== "timeout") {
-                const left = await new Inspector(ctx.client, facts, {})
-                  .probe(toSource, f.finalTo)
-                  .catch(() => undefined);
+                const after = new Inspector(ctx.client, facts, {});
+                // The server creates missing parents only once the request passes its
+                // checks (verified on v2.1.1; v2.1.0 created them first), so a failure may
+                // or may not have left them. Report only the ones that are really there.
+                // `missing` runs from the top down: below an absent folder nothing exists.
+                for (const folder of f.missing) {
+                  const p = await after.probe(toSource, folder).catch(() => undefined);
+                  if (p?.kind !== "present" || p.type !== "directory") break;
+                  run.createdFolders.push(folder);
+                }
+                const left = await after.probe(toSource, f.finalTo).catch(() => undefined);
                 if (left && left.kind !== "absent") {
                   run.leftovers.push({
                     source: toSource,
