@@ -2,7 +2,7 @@
 
 > **ステータス: 0.1.0 を公開。** 17 ツールすべてを `src/` に実装し、テストしている。npm（`@t2nagi/filebrowser-quantum-mcp`）と ghcr.io（`ghcr.io/t2nagi/filebrowser-quantum-mcp`）に公開し、CI で検査している（§8.2、§11）。未実装の項目は §12.1。
 > 利用者向けの説明は [README.md](../README.md)、開発環境と実サーバーで確かめた API の挙動は [development.md](development.md) を参照してください。
-> 本書の印の意味: 「【実機】」は開発環境の FileBrowser Quantum v2.1.0-stable で確かめた挙動、「【SDK で確認】」は `@modelcontextprotocol/sdk` 1.32.2 のコードと型で確かめたこと、「【Swagger で確認】」は API 仕様で確かめたこと。
+> 本書の印の意味: 「【実機】」は開発環境の FileBrowser Quantum v2.1.0-stable で確かめた挙動（v2.1.1-stable で確かめ直したことと変わったことは、[development.md](development.md) の検証済みの事実の 2026-12-22 の節に書く）、「【SDK で確認】」は `@modelcontextprotocol/sdk` 1.32.2 のコードと型で確かめたこと、「【Swagger で確認】」は API 仕様で確かめたこと。
 > 本書は実装に合わせて書いている。設計にあって、まだ実装していないものは §12.1 にまとめる。
 
 ---
@@ -11,11 +11,12 @@
 
 | 項目 | 内容 |
 |---|---|
-| 対象 | FileBrowser Quantum **v2.1.0-stable** |
-| API 仕様 | [api/swagger-v2.1.0-stable.json](api/swagger-v2.1.0-stable.json)（Swagger 2.0、62 パス／83 操作） |
+| 対象 | FileBrowser Quantum **v2.1.1-stable**（v2.1.0-stable も対象） |
+| API 仕様 | [api/swagger-v2.1.1-stable.json](api/swagger-v2.1.1-stable.json)（Swagger 2.0、62 パス／83 操作） |
 
 - ツールは上記の仕様に含まれる API だけを使う。
-- GitHub の main ブランチには v2.1.0-stable 以降の変更が入っているが、使わない（`/api/resources/preview/text`、`/api/settings/media`、`/api/wopi/session`、共有リンクの `customHash` など）。
+- v2.1.0-stable の仕様（[api/swagger-v2.1.0-stable.json](api/swagger-v2.1.0-stable.json)）との差は 1 か所だけ。`GET /public/api/resources/items` に `501`（アップロード用の共有では一覧を返さない）が加わった。MCP はこの API を使わない。
+- GitHub の main ブランチには v2.1.1-stable 以降の変更が入っているが、使わない（`/api/resources/preview/text`、`/api/settings/media`、`/api/wopi/session`、共有リンクの `customHash` など）。
 - ドキュメント（[API Reference](https://filebrowserquantum.com/en/docs/reference/api/)）の `/api/search` や `/api/shares` は誤りで、Swagger の `/api/tools/search` と `/api/share` が正しい。
 - **Swagger と実際の挙動はずれることがある**。たとえば `GET /api/resources` の 200 のスキーマには `content` がないが、実際には返る。型は Swagger から自動生成せず、実際のレスポンスに合わせて手書きする（§2）。
 
@@ -1192,7 +1193,7 @@ MCP が新しく作るファイル・フォルダの名前は、Windows / macOS 
 ## 7. バージョン確認
 
 - `package.json` の `filebrowserCompat` に対応範囲（semver）を書く。これは利用者向けの表示で、実行時の確認には使わない。範囲の書き方、README の互換表との関係、FileBrowser が新しい版を出したときの手順は [release.md](release.md) の「0. 版の付け方」。
-- **起動時のバージョン確認はしない**。v2.1.0 にはバージョンを返す API がなく、【実機】`/health` も `{"message":"ok"}` しか返さないため。
+- **起動時のバージョン確認はしない**。v2.1.0 と v2.1.1 にはバージョンを返す API がなく、【実機】`/health` も `{"message":"ok"}` しか返さないため。
 - 代わりに、起動後の最初のリクエストが 401 / 接続エラーになったら、`FILEBROWSER_URL` とトークンを確認するよう stderr に出す。今の実装は次のとおりで、一部だけ（§12.1）。
   - 起動時の確認で 401 → 理由を stderr に出して終了する（§3）。
   - 起動時の確認で接続できない → 警告を stderr に出す（§5.5.1）。

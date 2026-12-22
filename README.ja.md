@@ -33,7 +33,7 @@ filebrowser-quantum-mcp は FileBrowser Quantum のバージョン番号とは�
 
 | filebrowser-quantum-mcp | FileBrowser Quantum | 確認済みの版 |
 |---|---|---|
-| 0.1.x | 2.1.x | v2.1.0-stable |
+| 0.1.x | 2.1.x | v2.1.0-stable, v2.1.1-stable |
 
 対応するのは FileBrowser Quantum の最新の stable の系列だけです。対応範囲は `package.json` の `filebrowserCompat` でも宣言します。FileBrowser は API で版を返さないため、実行時には版を確かめません。
 

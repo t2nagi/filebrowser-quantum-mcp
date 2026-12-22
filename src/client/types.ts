@@ -1,4 +1,4 @@
-// Hand-written response types, based on what the v2.1.0-stable server actually returns.
+// Hand-written response types, based on what the v2.1.0-stable and v2.1.1-stable servers actually return.
 
 export interface SourcePermissions {
   view: boolean;

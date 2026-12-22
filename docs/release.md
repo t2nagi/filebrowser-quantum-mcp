@@ -51,7 +51,7 @@ GitHub Release を公開すると、[mcp-registry.yml](../.github/workflows/mcp-
 - 対応関係は次の 2 か所に書き、いつも一致させる。
   - README（英語版と日本語版）の互換表: こちらの版の系列、対応する FileBrowser の範囲、**実際に確かめた FileBrowser の版**。
   - `package.json` の `filebrowserCompat`: FileBrowser の**マイナー版の単位の範囲**（例: `>=2.1.0 <2.2.0`）。確かめていないパッチ版も範囲に含むが、互換表の「確認済み」には含めない。
-- 実行時には版を確かめない（設計書 §7。v2.1.0 には版を返す API がない）。
+- 実行時には版を確かめない（設計書 §7。v2.1.0 と v2.1.1 には版を返す API がない）。
 - 対応するのは、FileBrowser の**最新の stable の系列だけ**。古い系列の利用者には、互換表で対応するこちらの版を案内する。
 - FileBrowser の `main` ブランチにしかない API は使わない。stable で出たものだけを使う。
 
