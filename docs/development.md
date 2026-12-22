@@ -14,7 +14,7 @@ host (macOS)
      ├─ dev               node:24-bookworm-slim … ビルド、テスト、MCP サーバーの実行
      │    ├─ /workspace ← プロジェクトをバインドマウント
      │    └─ node_modules と npm キャッシュは名前付きボリューム（ホストには作らない）
-     ├─ filebrowser       gtstef/filebrowser:2.1.0-stable-slim … テスト用の FileBrowser Quantum
+     ├─ filebrowser       gtstef/filebrowser:2.1.1-stable-slim … テスト用の FileBrowser Quantum
      │    ├─ ソース fixtures … dev/fixtures を読み取り専用でマウント
      │    └─ ソース scratch  … 書き込みテスト用（名前付きボリューム）
      └─ filebrowser-init  起動時に一度だけ動き、ボリュームの所有者を uid 1000 に合わせる
@@ -183,9 +183,14 @@ Dev Container を使わなくても、ほかの手順はそのまま使えます
 
 ---
 
-## 検証済みの事実（2026-11-29、v2.1.0-stable）
+## 検証済みの事実
 
 この環境で実際に確かめた API の挙動です。設計書の未確定事項の解消に使いました。
+
+- 2026-11-29 の節は v2.1.0-stable で確かめたものです。
+- v2.1.1-stable で確かめたことと、v2.1.1-stable で変わったことは、最後の節（2026-12-22）に書きます。
+
+### 2026-11-29 v2.1.0-stable での確認
 
 - `GET /health` は認証不要で `{"message":"ok"}` を返す。**バージョンは含まれない**。
 - `POST /api/resources` のボディは**生のバイト列**。multipart で送ると、境界文字列ごとファイルの中身として保存される。
@@ -371,3 +376,45 @@ Dev Container を使わなくても、ほかの手順はそのまま使えます
 **別のソースへの move（上書き）の中断**
 - 240 MB のファイルを別のソースの既存ファイルの上へ move し、クライアント側で 0.5 秒で中断した。サーバーは処理を続け、移動先は新しい中身に置き換わり、移動元は消えた。
 
+### 2026-12-22 v2.1.1-stable での確認
+
+v2.1.1-stable（`gtstef/filebrowser:2.1.1-stable-slim`）に上げて確かめました。単体テスト・MCP のテスト（135 件）と結合テスト（54 件）は、どれも直さずに通りました。
+
+**変わっていないこと**
+- `GET /health` は今も `{"message":"ok"}` だけを返す。版を返す API はない。
+- 0 バイトのファイルの `content=true` は、今も `"empty-file-x6OlSil"` を返す。
+- Swagger（`/swagger/doc.json`）の v2.1.0-stable との差は 1 か所だけ。`GET /public/api/resources/items` に `501` が加わった。
+
+**スコープがソースのルート以外のユーザーの検索**（スコープ `scratch:/f1scope`）
+- 検索結果の `path` は、今もスコープからの相対パス（`docs/probe-target.txt`）。`scope=scratch:/docs` を付けると、そのフォルダからの相対パス（`probe-target.txt`）。
+- MCP を通すと、`fb_search` は `/docs/probe-target.txt` を返す。そのパスを `fb_get_info` に渡すと、同じファイルが返る。`fb_search` の `path` 引数で範囲を絞る使い方も、これまでどおり動く。
+- アクセス規則でそのユーザーに拒否したフォルダ（`/f1scope/secret`）の中のファイルは、検索結果に出ない（GHSA-gmpm-w684-9jp8 の修正）。そのファイルの直接の `GET` は `403`（`access denied`）。
+
+**閲覧権限（view）のないソースの検索と重複検出**（`scratch` の view を外したユーザー）
+- そのソースだけを検索すると `403`（`user is not allowed to view files in this source`）。`sources` で指定しても `scope` で指定しても同じ。
+- 閲覧できるソースと一緒に検索すると、`200` で、閲覧できないソースは黙って外される。
+- 重複検出も `403` で、メッセージは同じ。
+- MCP では、`fb_search` も `fb_find_duplicates` も、`permission_denied`（`status: 403`）になる。メッセージは `The user or the API token does not have permission for this operation. (server: user is not allowed to view files in this source)`。`fb_find_duplicates` のエラーには `source` と `path` も付く。
+- 読み取り専用で `defaultEnabled: true` のソース（`fixtures`）は、ユーザーを作るときに view を外しても、view が付いたままになった（`permissions.configured: true`）。そのため確認には `scratch` を使った。
+
+**共有リンクの `disabled`**（`GET /api/share/list`）
+- `disabled` は、真のときだけ `true` で出る。偽のときは項目がない。
+- 次の 3 つのとき `disabled: true` になった。どれも公開の API（`/public/api/share/info` と `/public/api/resources`）が `404`（`share not found`）を返し、開けない。
+  - 期限後も残す設定（`keepAfterExpiration: true`）の共有リンクが、期限を過ぎたとき。
+  - 持ち主から共有の権限（`share`）を外したとき。持ち主のすべての共有リンクが `disabled: true` になる。権限を戻すと、期限内のものは `disabled` がなくなる。
+  - 持ち主のスコープを狭め、共有リンクのパスがスコープの外になったとき（`/f1scope` から `/f1scope/docs` にしたら、`/f1scope/other` の共有リンクが `disabled: true` になった）。
+- 期限後も残さない共有リンク（`keepAfterExpiration: false`。MCP が作るもの）は、期限を過ぎると一覧から消える。これまでと同じ。
+- 期限後も残す設定の共有リンクは、FileBrowser を再起動しても一覧に残る（`disabled: true` のまま）。
+- 持ち主から共有の権限を外すと、持ち主のトークンでは `share/list` が `403` になる。一覧を見るには、`admin` の権限を付けた管理者のトークンを使う。
+- 持ち主にアクセス規則で拒否したフォルダを共有したときは、`disabled` は付かなかった。ただし公開の API でそのフォルダを開くと `403`（`error fetching share from server`）になる。`/public/api/share/info` は `200`。
+
+**アーカイブ作成が失敗したときの親フォルダ**（`POST /api/resources/archive`。保存先の親フォルダがない状態で試した）
+- 要求の確認で失敗したときは、親フォルダは作られない。
+  - 含める項目がない: `500`（`failed to compute archive size: ... no such file or directory`）
+  - 保存先が読み取り専用のソース: `403`（`source is read-only`）
+  - `format` が不正: `400`（`format must be zip or tar.gz`）
+  - `deleteAfter: true` で、保存先が削除される項目の中にある: `400`（`destination ... is inside ..., which would be deleted after archiving`）
+  - 含める項目のソースに閲覧権限がない: `403`（`user is not allowed to download source files`）
+- 確認を通ったあと、書き込みの途中で失敗したときは、**親フォルダが作られ、0 バイトのアーカイブが残る**（読めないファイルを含めて `500`、`open ...: permission denied`）。
+- MCP を通して上の 2 つ目のときを試すと、`fb_archive` のエラーには、残ったアーカイブが `leftovers` に入る。一方、作られた親フォルダは `createdFolders` に入らない。MCP は成功したときだけ、親フォルダを `createdFolders` に入れている（`src/tools/archive.ts`）。
+- 保存先が、含めるフォルダの中にあっても、`deleteAfter: false` なら `200` で作られる。MCP は、この組み合わせを送る前に `invalid_argument` で止める。

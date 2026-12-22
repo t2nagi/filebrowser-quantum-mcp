@@ -31,7 +31,7 @@ export interface SearchParams {
   olderThan?: number | undefined;
 }
 
-/** What v2.1.0-stable returns as `content` for a 0-byte file (verified). */
+/** What v2.1.0-stable and v2.1.1-stable return as `content` for a 0-byte file (verified). */
 const EMPTY_FILE_PLACEHOLDER = "empty-file-x6OlSil";
 
 export type FileText =
