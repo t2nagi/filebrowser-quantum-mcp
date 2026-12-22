@@ -32,6 +32,11 @@ export const registerListShares: Registrar = (server, ctx) => {
         hasPassword: z.boolean(),
         downloads: z.number(),
         downloadsLimit: z.number().nullable(),
+        disabled: z
+          .boolean()
+          .describe(
+            "True if the link no longer opens (expired but kept, or you lost the share permission or access to the path). FileBrowser v2.1.1 or later; always false on older servers.",
+          ),
       }),
     ),
   });
@@ -56,6 +61,7 @@ export const registerListShares: Registrar = (server, ctx) => {
             hasPassword: s.entry.hasPassword === true,
             downloads: s.entry.downloads ?? 0,
             downloadsLimit: s.entry.downloadsLimit ? s.entry.downloadsLimit : null,
+            disabled: s.entry.disabled === true,
           })),
         },
       };

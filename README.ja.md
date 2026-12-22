@@ -266,7 +266,7 @@ npm run build
 
 | ツール | 説明 |
 |---|---|
-| `fb_list_shares` | MCP 用ユーザーが作った共有リンクを一覧表示する。リンクそのものではなく、それぞれの ID を返す |
+| `fb_list_shares` | MCP 用ユーザーが作った共有リンクを一覧表示する。リンクそのものではなく、それぞれの ID を返す。開けなくなった共有リンクには印を付ける |
 | `fb_create_share` | 利用者の確認のあとで共有リンクを作成し、その URL を返す。有効期限（最大 `FILEBROWSER_MAX_SHARE_DAYS` 日）は必須で、パスワードとダウンロード上限は任意。ソース全体の共有は拒否する。フォルダとアーカイブの共有には `FILEBROWSER_ALLOW_FOLDER_SHARE=true` が必要 |
 | `fb_delete_share` | 自分の共有リンクを ID で削除する |
 
