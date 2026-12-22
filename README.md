@@ -29,6 +29,7 @@ filebrowser-quantum-mcp follows its own [Semantic Versioning](https://semver.org
 
 | filebrowser-quantum-mcp | FileBrowser Quantum | Tested with |
 |---|---|---|
+| 0.2.x | 2.1.x – 2.2.x | v2.1.0-stable, v2.2.0-beta |
 | 0.1.x | 2.1.x | v2.1.0-stable |
 
 Only the latest stable line of FileBrowser Quantum is supported. The supported range is also declared in `package.json` as `filebrowserCompat`. The server does not check the FileBrowser version at runtime, because FileBrowser does not report it through the API.

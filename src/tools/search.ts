@@ -58,7 +58,7 @@ export const registerSearch: Registrar = (server, ctx) =>
     name: "fb_search",
     title: "Search files",
     description:
-      "Search file and folder names in the server's index. Give query or terms. The server may cap results below limit (searchResultsLimit), so results can be incomplete even when truncated is false. Hidden and excluded items are not found.",
+      "Search file and folder names in the server's index. Give query or terms. The server may cap results below limit (searchResultsLimit), so results can be incomplete even when truncated is false. On FileBrowser 2.2 and later, a search that runs longer than 15 seconds on the server returns no or partial results instead of an error, so an empty result does not prove that nothing matches. Hidden and excluded items are not found.",
     inputSchema,
     outputSchema,
     annotations: READ_ONLY_ANNOTATIONS,

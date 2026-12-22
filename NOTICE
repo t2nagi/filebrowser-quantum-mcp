@@ -19,3 +19,11 @@ docs/api/swagger-v2.1.0-stable.json
 
   Source:    https://github.com/gtsteffaniak/filebrowser
   License:   Apache License, Version 2.0
+
+docs/api/swagger-v2.2.0-beta.json
+  The Swagger (OpenAPI 2.0) specification of the FileBrowser Quantum
+  REST API, version v2.2.0-beta, generated from the FileBrowser Quantum
+  source code. It is redistributed unmodified.
+
+  Source:    https://github.com/gtsteffaniak/filebrowser
+  License:   Apache License, Version 2.0

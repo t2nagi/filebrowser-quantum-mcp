@@ -14,7 +14,7 @@ host (macOS)
      ├─ dev               node:24-bookworm-slim … ビルド、テスト、MCP サーバーの実行
      │    ├─ /workspace ← プロジェクトをバインドマウント
      │    └─ node_modules と npm キャッシュは名前付きボリューム（ホストには作らない）
-     ├─ filebrowser       gtstef/filebrowser:2.1.0-stable-slim … テスト用の FileBrowser Quantum
+     ├─ filebrowser       gtstef/filebrowser:2.2.0-beta … テスト用の FileBrowser Quantum（2.2.0-beta には -slim のイメージがない）
      │    ├─ ソース fixtures … dev/fixtures を読み取り専用でマウント
      │    └─ ソース scratch  … 書き込みテスト用（名前付きボリューム）
      └─ filebrowser-init  起動時に一度だけ動き、ボリュームの所有者を uid 1000 に合わせる

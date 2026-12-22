@@ -42,7 +42,7 @@ services:
   # FileBrowser Quantum pinned to the supported version, for manual and integration tests.
   # Set FILEBROWSER_IMAGE in .env to try a new version (.claude/skills/filebrowser-upgrade).
   filebrowser:
-    image: ${FILEBROWSER_IMAGE:-gtstef/filebrowser:2.1.0-stable-slim}
+    image: ${FILEBROWSER_IMAGE:-gtstef/filebrowser:2.2.0-beta}
     environment:
       FILEBROWSER_CONFIG: /home/filebrowser/config/config.yaml
       FILEBROWSER_DATABASE_PATH: /home/filebrowser/data/database.sqlite
